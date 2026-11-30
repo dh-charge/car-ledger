@@ -1,0 +1,12 @@
+---
+description: Publish catalogue changes to the live Cloudflare site
+alwaysApply: true
+---
+
+# Publish catalogue changes
+
+After changing the catalogue, publish it with `npx wrangler deploy` from the project root so https://car-ledger.car-ledger.workers.dev matches the local site.
+
+Do not upload `data/` or the review key. Those stay out through `.assetsignore` and the `REVIEW_KEY` Worker secret.
+
+`/review` is part of the live site. The page is public; the key is not.

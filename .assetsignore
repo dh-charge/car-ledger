@@ -1,0 +1,13 @@
+data
+.git
+.cursor
+.wrangler
+server.py
+worker
+migrations
+wrangler.jsonc
+__pycache__
+*.pyc
+_*.py
+_*.js
+_*.json

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review edits · Car Ledger</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+      html, body { height: auto; overflow: auto; display: block; }
+      .review {
+        width: min(52rem, calc(100% - 1.5rem));
+        margin: 1.2rem auto 2rem;
+      }
+      .review h1 {
+        margin: 0.2rem 0 0;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        font-size: 2.4rem;
+      }
+      .review-lead { color: var(--muted); max-width: 40rem; }
+      .review-key {
+        display: flex;
+        gap: 0.5rem;
+        align-items: end;
+        margin: 0.8rem 0 1rem;
+      }
+      .review-key label { display: grid; gap: 0.25rem; flex: 1; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+      .review-key input, .card textarea {
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.45rem 0.55rem;
+        background: #fff;
+      }
+      .review-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.8rem; }
+      .review-tabs button, .card button, .review-key button {
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 0.35rem 0.75rem;
+        cursor: pointer;
+      }
+      .review-tabs button.is-on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+      .card h2, .card p { overflow-wrap: anywhere; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0.8rem 0.9rem;
+        margin-bottom: 0.65rem;
+      }
+      .card h2 { margin: 0; font-size: 1.15rem; }
+      .card p { margin: 0.25rem 0; }
+      .card .muted { color: var(--muted); }
+      .card-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.55rem; }
+      .card textarea { width: 100%; margin-top: 0.45rem; }
+      .card button.mark-real { background: #1c7a45; color: #fff; border-color: #1c7a45; }
+      .card button.mark-no { background: #b42318; color: #fff; border-color: #b42318; }
+      .empty-note, .checked-result { color: var(--muted); }
+      .decision-note { margin: 0 0 0.7rem; }
+    </style>
+  </head>
+  <body>
+    <main class="review">
+      <p class="sheet-kicker">Car Ledger</p>
+      <h1>Review edits</h1>
+      <p class="review-lead">Requests wait under Waiting. Press Checked on a model request and it appears on the catalogue by name, with blank figures. Press Checked on a correction and that figure replaces the published one after a refresh. Rejected notes stay off the catalogue.</p>
+      <form class="review-key" id="key-form">
+        <label>Review key<input id="review-key" type="password" autocomplete="current-password" required /></label>
+        <button type="submit">Open queue</button>
+      </form>
+      <div class="review-tabs" id="tabs" hidden>
+        <button type="button" data-status="pending" class="is-on">Waiting</button>
+        <button type="button" data-status="ready">Checked</button>
+        <button type="button" data-status="rejected">Rejected</button>
+      </div>
+      <div id="queue"></div>
+    </main>
+    <script>
+      const keyInput = document.querySelector("#review-key");
+      const queue = document.querySelector("#queue");
+      const tabs = document.querySelector("#tabs");
+      let items = [];
+      let status = "pending";
+      let notice = "";
+      const emptyCopy = {
+        pending: "Nothing waiting.",
+        ready: "Nothing checked yet. Open Waiting and press Checked on a card. That accepts the request: a new model is then listed on the catalogue by name, with blank figures.",
+        rejected: "Nothing rejected.",
+      };
+      const savedKey = sessionStorage.getItem("car-ledger-review-key");
+      if (savedKey) keyInput.value = savedKey;
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      async function loadQueue(event) {
+        if (event) event.preventDefault();
+        const key = keyInput.value.trim();
+        const response = await fetch("/api/review", { headers: { "X-Review-Key": key } });
+        if (!response.ok) {
+          sessionStorage.removeItem("car-ledger-review-key");
+          queue.innerHTML = `<p class="empty-note">That review key was not accepted.</p>`;
+          tabs.hidden = true;
+          return;
+        }
+        sessionStorage.setItem("car-ledger-review-key", key);
+        const payload = await response.json();
+        items = payload.suggestions;
+        tabs.hidden = false;
+        draw();
+      }
+
+      function outcome(item) {
+        if (item.status === "rejected") return "Rejected. It stays off the catalogue.";
+        if (item.carId === "request" || item.field === "Request a model") return "Checked. Refresh the catalogue. A new model is added by name, with blank figures. A model already listed keeps its published figures.";
+        return "Checked. Refresh the catalogue. The suggested figure replaces the published one.";
+      }
+
+      function draw() {
+        const shown = items.filter((item) => item.status === status);
+        const banner = notice ? `<p class="decision-note">${escapeHtml(notice)}</p>` : "";
+        if (!shown.length) {
+          queue.innerHTML = `${banner}<p class="empty-note">${emptyCopy[status] || "Nothing in this list."}</p>`;
+          return;
+        }
+        queue.innerHTML = banner + shown
+          .map(
+            (item) => `<article class="card" data-id="${item.id}">
+              <h2>${escapeHtml(item.carLabel)}</h2>
+              <p><strong>${escapeHtml(item.field)}</strong> ${escapeHtml(item.suggestion)}</p>
+              <p class="muted">${item.source ? escapeHtml(item.source) : "No source given"} · ${escapeHtml(item.created)}</p>
+              ${item.reviewNote ? `<p class="muted">Note: ${escapeHtml(item.reviewNote)}</p>` : ""}
+              ${
+                item.status === "pending"
+                  ? `<textarea placeholder="What you checked" maxlength="400"></textarea>
+                     <div class="card-actions">
+                       <button type="button" class="mark-real" data-decision="ready">Checked</button>
+                       <button type="button" class="mark-no" data-decision="rejected">Reject</button>
+                     </div>`
+                  : `<p class="checked-result">${outcome(item)}</p>`
+              }
+            </article>`,
+          )
+          .join("");
+      }
+
+      document.querySelector("#key-form").addEventListener("submit", loadQueue);
+      tabs.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-status]");
+        if (!button) return;
+        status = button.dataset.status;
+        notice = "";
+        tabs.querySelectorAll("button").forEach((item) => item.classList.toggle("is-on", item === button));
+        draw();
+      });
+      queue.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-decision]");
+        if (!button) return;
+        const card = button.closest(".card");
+        const response = await fetch(`/api/review/${card.dataset.id}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Review-Key": sessionStorage.getItem("car-ledger-review-key") || "",
+          },
+          body: JSON.stringify({
+            status: button.dataset.decision,
+            note: card.querySelector("textarea")?.value || "",
+          }),
+        });
+        if (!response.ok) {
+          notice = "That did not save. Open the queue again and retry.";
+          draw();
+          return;
+        }
+        const saved = await response.json();
+        status = saved.status || button.dataset.decision;
+        notice = saved.status === "rejected"
+          ? `${saved.carLabel} was rejected and stays off the catalogue.`
+          : saved.carId === "request"
+            ? `${saved.carLabel} is checked. Refresh the catalogue. A new model is added by name, with blank figures. A model already listed keeps its published figures.`
+            : `${saved.carLabel} is checked. Refresh the catalogue. The suggested figure replaces the published one.`;
+        tabs.querySelectorAll("button").forEach((item) => item.classList.toggle("is-on", item.dataset.status === status));
+        await loadQueue();
+      });
+      if (savedKey) loadQueue();
+    </script>
+  </body>
+</html>

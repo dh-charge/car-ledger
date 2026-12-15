@@ -307,8 +307,8 @@ function addMore() {
     ["a4-14-tfsi", "1.4 TFSI", { ...tfsi, engine: "1.4 TFSI", displacementCc: 1395, powerKw: 110, powerPs: 150, torqueNm: 250 }, avant, { zeroToHundred: 8.9, topSpeedKmh: 210 }],
     ["a4-20-tfsi", "2.0 TFSI", { ...tfsi, engine: "2.0 TFSI", displacementCc: 1984, powerKw: 140, powerPs: 190, torqueNm: 320 }, sedan, { zeroToHundred: 7.3, topSpeedKmh: 240, economyL100: 4.8, co2: 109 }],
     ["a4-20-tfsi", "2.0 TFSI", { ...tfsi, engine: "2.0 TFSI", displacementCc: 1984, powerKw: 140, powerPs: 190, torqueNm: 320 }, avant, { zeroToHundred: 7.5, topSpeedKmh: 238, economyL100: 5, co2: 114 }],
-    ["a4-20-tfsi-quattro", "2.0 TFSI quattro", { ...tfsi, engine: "2.0 TFSI", displacementCc: 1984, powerKw: 185, powerPs: 252, torqueNm: 370, drivetrain: "quattro" }, sedan, { zeroToHundred: 5.8, topSpeedKmh: 250 }],
-    ["a4-20-tfsi-quattro", "2.0 TFSI quattro", { ...tfsi, engine: "2.0 TFSI", displacementCc: 1984, powerKw: 185, powerPs: 252, torqueNm: 370, drivetrain: "quattro" }, avant, { zeroToHundred: 6, topSpeedKmh: 250 }],
+    ["a4-20-tfsi-quattro", "2.0 TFSI quattro", { ...tfsi, engine: "2.0 TFSI", displacementCc: 1984, powerKw: 185, powerPs: 252, torqueNm: 370, drivetrain: "AWD" }, sedan, { zeroToHundred: 5.8, topSpeedKmh: 250 }],
+    ["a4-20-tfsi-quattro", "2.0 TFSI quattro", { ...tfsi, engine: "2.0 TFSI", displacementCc: 1984, powerKw: 185, powerPs: 252, torqueNm: 370, drivetrain: "AWD" }, avant, { zeroToHundred: 6, topSpeedKmh: 250 }],
     ["a4-20-tdi-150", "2.0 TDI 150", { ...tdi, powerKw: 110, powerPs: 150, torqueNm: 320, transmission: "7-speed S tronic" }, sedan, { zeroToHundred: 8.7, topSpeedKmh: 219 }],
     ["a4-20-tdi-150", "2.0 TDI 150", { ...tdi, powerKw: 110, powerPs: 150, torqueNm: 320, transmission: "7-speed S tronic" }, avant, { zeroToHundred: 9, topSpeedKmh: 213 }],
     ["a4-20-tdi-150", "2.0 TDI 150", { ...tdi, powerKw: 110, powerPs: 150, torqueNm: 320, transmission: "6-speed manual" }, sedan, { economyL100: 3.8, co2: 99 }],
@@ -407,8 +407,8 @@ function addAudiVw() {
     ["20-150", "2.0 TDI 150", { ...diesel, engine: "2.0 TDI", displacementCc: 1968, powerKw: 110, powerPs: 150, torqueNm: 320, transmission: "6-speed DSG" }, { topSpeedKmh: 216, economyL100: 4.4, co2: 117 }],
     ["gtd", "GTD", { ...diesel, engine: "2.0 TDI", displacementCc: 1968, powerKw: 135, powerPs: 184, torqueNm: 380, transmission: "6-speed manual", years: "2014–2017" }, { zeroToHundred: 7.5, topSpeedKmh: 227, economyL100: 4.2, co2: 109 }],
     ["gtd", "GTD", { ...diesel, engine: "2.0 TDI", displacementCc: 1968, powerKw: 135, powerPs: 184, torqueNm: 380, transmission: "6-speed DSG", years: "2014–2017" }, { topSpeedKmh: 227, economyL100: 4.5, co2: 119 }],
-    ["r", "R", { ...petrol, engine: "2.0 TSI", displacementCc: 1984, powerKw: 221, powerPs: 300, torqueNm: 380, transmission: "6-speed manual", drivetrain: "4MOTION", years: "2014–2016" }, { zeroToHundred: 5.1, topSpeedKmh: 250, economyL100: 7.1, co2: 165 }],
-    ["r", "R", { ...petrol, engine: "2.0 TSI", displacementCc: 1984, powerKw: 221, powerPs: 300, torqueNm: 380, transmission: "6-speed DSG", drivetrain: "4MOTION", years: "2014–2016" }, { zeroToHundred: 4.9, topSpeedKmh: 250, co2: 159 }],
+    ["r", "R", { ...petrol, engine: "2.0 TSI", displacementCc: 1984, powerKw: 221, powerPs: 300, torqueNm: 380, transmission: "6-speed manual", drivetrain: "AWD", years: "2014–2016" }, { zeroToHundred: 5.1, topSpeedKmh: 250, economyL100: 7.1, co2: 165 }],
+    ["r", "R", { ...petrol, engine: "2.0 TSI", displacementCc: 1984, powerKw: 221, powerPs: 300, torqueNm: 380, transmission: "6-speed DSG", drivetrain: "AWD", years: "2014–2016" }, { zeroToHundred: 4.9, topSpeedKmh: 250, co2: 159 }],
     ["gte", "GTE", { fuel: "Plug-in hybrid", engine: "1.4 TSI", layout: "Inline-4 turbo", cylinders: 4, displacementCc: 1395, powerKw: 150, powerPs: 204, torqueNm: 350, transmission: "6-speed DSG", years: "2014–2017" }, { zeroToHundred: 7.6, topSpeedKmh: 215 }],
   ];
   for (const [slug, variant, engine, figures] of golfRows) {
@@ -443,7 +443,7 @@ function addAudiVw() {
     CARS.push({ ...a3, ...engine, ...figures, id: `a3-8y-${slug}`, variant });
   }
 
-  const tsi265 = { fuel: "Petrol", engine: "2.0 TSI", layout: "Inline-4 turbo", cylinders: 4, powerKw: 195, powerPs: 265, drivetrain: "4MOTION", transmission: "7-speed DSG", seats: 5, doors: 5, market: "Europe", years: "2024–" };
+  const tsi265 = { fuel: "Petrol", engine: "2.0 TSI", layout: "Inline-4 turbo", cylinders: 4, powerKw: 195, powerPs: 265, drivetrain: "AWD", transmission: "7-speed DSG", seats: 5, doors: 5, market: "Europe", years: "2024–" };
   CARS.push(
     { ...tsi265, brand: "Volkswagen", model: "Tiguan", generation: "Mk3", phase: "Mk3", variant: "2.0 TSI 4MOTION", body: "SUV", id: "tiguan-20tsi-265", zeroToHundred: 5.9, topSpeedKmh: 242 },
     { ...tsi265, brand: "Volkswagen", model: "Tayron", generation: "Mk1", phase: "Mk1", variant: "2.0 TSI 4MOTION", body: "SUV", id: "tayron-20tsi-265", zeroToHundred: 6.3, topSpeedKmh: 240 },
@@ -1040,7 +1040,7 @@ function addElectric() {
       phase: "J1",
       years: "2019–2024",
       variant: "Turbo",
-      body: "Coupe",
+      body: "Sedan",
       doors: 4,
       seats: 4,
       engine: "Dual motor overboost",
@@ -1065,7 +1065,7 @@ function addElectric() {
       phase: "J1",
       years: "2019–2024",
       variant: "Turbo S",
-      body: "Coupe",
+      body: "Sedan",
       doors: 4,
       seats: 4,
       engine: "Dual motor overboost",
@@ -1420,7 +1420,7 @@ function addEra() {
       powerKw: 165,
       powerPs: 225,
       torqueNm: 280,
-      drivetrain: "quattro",
+      drivetrain: "AWD",
       transmission: "6-speed manual",
       zeroToHundred: 6.6,
       topSpeedKmh: 243,
@@ -1777,7 +1777,7 @@ function addWave() {
       powerPs: 200,
       torqueNm: 280,
       fuel: "Petrol",
-      drivetrain: "quattro",
+      drivetrain: "AWD",
       transmission: "6-speed manual",
       zeroToHundred: 7,
       topSpeedKmh: 234,
@@ -2079,7 +2079,7 @@ function addAudiMore() {
     powerKw: 228,
     powerPs: 310,
     torqueNm: 400,
-    drivetrain: "quattro",
+    drivetrain: "AWD",
     transmission: "7-speed S tronic",
     zeroToHundred: 4.8,
     topSpeedKmh: 250,
@@ -2127,7 +2127,7 @@ function addAudiMore() {
       powerKw: 441,
       powerPs: 600,
       torqueNm: 800,
-      drivetrain: "quattro",
+      drivetrain: "AWD",
       transmission: "8-speed tiptronic",
       zeroToHundred: 3.6,
       topSpeedKmh: 250,
@@ -2171,7 +2171,7 @@ function addAudiMore() {
     years: "2023–2025",
     market: "Europe",
     fuel: "Electric",
-    drivetrain: "quattro",
+    drivetrain: "AWD",
     transmission: "1-speed gearbox",
     doors: 5,
     seats: 5,
@@ -2356,7 +2356,7 @@ function addPerformance() {
       layout: "V8 turbo",
       displacementCc: 3994,
       cylinders: 8,
-      powerKw: 537,
+      powerKw: 530,
       powerPs: 720,
       torqueNm: 770,
       drivetrain: "RWD",
@@ -2653,6 +2653,10 @@ function gearCode(transmission) {
   if (transmission === "6-speed automated manual") return "6AMT";
   if (transmission === "9-speed automatic") return "9AT";
   if (transmission === "9-speed DCT") return "9DCT";
+  if (transmission === "CVT") return "CVT";
+  if (transmission === "3-speed automatic") return "3AT";
+  if (transmission === "5-speed automated manual") return "5AMT";
+  if (transmission === "6-speed DCT") return "6DCT";
   return transmission;
 }
 
@@ -3005,9 +3009,23 @@ function textMatches(haystack) {
   if (!tokens.length) return true;
   const collapsed = haystack.replaceAll(" ", "");
   const words = haystack.split(/[^a-z0-9]+/).filter(Boolean);
+  // Where each word starts once the spaces are removed, so a token typed without
+  // spaces ("f80m3") matches across words but "ev6" does not match "cyclone v6".
+  const starts = new Set();
+  let position = 0;
+  for (const part of haystack.split(" ")) {
+    if (part) starts.add(position);
+    position += part.length;
+  }
+  const collapsedMatch = (token) => {
+    for (let at = collapsed.indexOf(token); at !== -1; at = collapsed.indexOf(token, at + 1)) {
+      if (starts.has(at)) return true;
+    }
+    return false;
+  };
   return tokens.every((token) => {
     if (token.length < 3) return words.some((word) => word.startsWith(token));
-    return haystack.includes(token) || collapsed.includes(token);
+    return haystack.includes(token) || collapsedMatch(token);
   });
 }
 
@@ -4387,6 +4405,15 @@ function openPhoto(src) {
 }
 
 document.querySelector("#photo-zoom-close").addEventListener("click", () => photoZoom.close());
+
+const sourcesDialog = document.querySelector("#sources-dialog");
+document.querySelector("#sources-open").addEventListener("click", () => sourcesDialog.showModal());
+sourcesDialog.addEventListener("click", (event) => {
+  // Close on the button, or on a click on the backdrop outside the panel.
+  const box = sourcesDialog.getBoundingClientRect();
+  const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  if ((event.target === sourcesDialog && outside) || event.target.closest("[data-action='close-sources']")) sourcesDialog.close();
+});
 
 const requestDialog = document.querySelector("#request-dialog");
 const requestForm = document.querySelector("#request-form");

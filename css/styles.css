@@ -1225,7 +1225,20 @@ dl {
 .fact dt { color: var(--muted); }
 .fact dd { margin: 0; }
 
-footer { display: none; }
+.sources-dialog { width: min(52rem, calc(100vw - 2rem)); }
+
+.sources-body {
+  max-height: min(70vh, 40rem);
+  overflow-y: auto;
+  margin-top: 0.6rem;
+  padding-right: 0.3rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.sources-body p { margin: 0 0 0.7rem; }
+.sources-body p:last-child { margin-bottom: 0; }
 
 .compare-table {
   width: max-content;

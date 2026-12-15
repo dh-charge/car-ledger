@@ -173,7 +173,7 @@
     "Volvo|V40|Mk2": { body: "Estate", doors: 5, drivetrain: "FWD" },
     "Volvo|V40|V40": { body: "Hatchback", doors: 5, drivetrain: "FWD" },
     "Volvo|V60|V60": { body: "Estate", doors: 5, drivetrain: "FWD" },
-    "Volvo|XC40|C40": { body: "SUV", doors: 5 },
+    "Volvo|XC40|XC40": { body: "SUV", doors: 5 },
     "Volvo|XC60|XC60": { body: "SUV", doors: 5 },
     "Volvo|XC60|Mk2": { body: "SUV", doors: 5 },
   };
@@ -360,7 +360,9 @@
     if (blank(car.drivetrain) && RWD_BRAND.has(car.brand)) car.drivetrain = "RWD";
     if (blank(car.drivetrain) && car.brand === "MINI") car.drivetrain = "FWD";
     if (blank(car.drivetrain) && car.brand === "Alfa Romeo") car.drivetrain = /Giulia|Stelvio/.test(car.model) ? "RWD" : "FWD";
-    if (car.brand === "Volvo" && /(?:T6|T8|Twin Engine|Polestar)/i.test(name)) car.drivetrain = "AWD";
+    // T6, T8 and the Polestar cars are all-wheel drive, except the T6 Drive-E sold as FWD.
+    // T5 Twin Engine (XC40, Chinese V60) is front-wheel drive, so it is not matched here.
+    if (car.brand === "Volvo" && /\b(?:T6|T8|Polestar)\b/i.test(name) && !/\bFWD\b/.test(name)) car.drivetrain = "AWD";
     if (blank(car.drivetrain) && car.brand === "Jaguar" && /^(XE|XF|XJ)$/.test(car.model)) car.drivetrain = "RWD";
     if (car.brand === "BMW" && /\bxDrive/i.test(name)) car.drivetrain = "AWD";
     if (car.brand === "BMW" && /\bsDrive/i.test(name)) {

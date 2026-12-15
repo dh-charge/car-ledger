@@ -1,12 +1,31 @@
-"""Build js/cars.js from the published F30 LCI spec extract plus sourced pre-LCI rows."""
+"""Build js/cars.js from the published F30 LCI spec extract plus sourced pre-LCI rows.
+
+Usage:
+
+    python scripts/build_cars.py path/to/f30-lci-extract.txt
+
+The extract is the saved text of the F30 LCI sedan specification tables, one
+"### BMW 3 Series Sedan (F30) LCI ..." section per variant. It is not kept in
+the repository. The path can also be given in the CAR_LEDGER_F30_SOURCE
+environment variable.
+"""
 
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
-SOURCE = Path(
-    r"C:\Users\dhall\.cursor\projects\c-Users-dhall-cursor-projects-CarDatabase\agent-tools\94836112-b3f0-42c2-a8bb-e80b676a9741.txt"
-)
+
+def source_path():
+    given = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CAR_LEDGER_F30_SOURCE")
+    if not given:
+        raise SystemExit(__doc__)
+    path = Path(given).expanduser()
+    if not path.is_file():
+        raise SystemExit(f"F30 extract not found: {path}")
+    return path
+
 OUT = Path(__file__).resolve().parents[1] / "js" / "cars.js"
 
 ENGINE = {
@@ -73,7 +92,7 @@ def badge(name):
 
 
 def parse_lci():
-    text = SOURCE.read_text(encoding="utf-8")
+    text = source_path().read_text(encoding="utf-8")
     cars = []
     for chunk in re.split(r"(?=^### )", text, flags=re.M):
         if not chunk.startswith("### BMW 3 Series Sedan (F30) LCI"):

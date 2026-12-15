@@ -5,7 +5,9 @@ alwaysApply: true
 
 # Publish catalogue changes
 
-After changing the catalogue, publish it with `npx wrangler deploy` from the project root so https://car-ledger.car-ledger.workers.dev matches the local site.
+Cloudflare Workers Builds deploys the live site, https://car-ledger.momentum-app.workers.dev, whenever `master` changes. After changing the catalogue, run `node scripts/validate.mjs`, then commit and merge the change into `master` to publish it. Other branches get a preview version, not the live site.
+
+`npx wrangler deploy` from the project root still works for a manual deploy.
 
 Do not upload `data/` or the review key. Those stay out through `.assetsignore` and the `REVIEW_KEY` Worker secret.
 

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Publish catalogue changes
 
-Cloudflare Workers Builds deploys the live site, https://car-ledger.dh-charge.workers.dev, whenever `master` changes. After changing the catalogue, run `node scripts/validate.mjs`, then commit and merge the change into `master` to publish it. Other branches get a preview version, not the live site.
+Cloudflare Workers Builds deploys the live site, https://car-ledger.dh-charge.workers.dev, whenever `master` changes. After changing the catalogue, run `node scripts/assign-ids.mjs` for any new rows and `node scripts/validate.mjs`, then commit and merge the change into `master` to publish it. Other branches get a preview version, not the live site.
 
 `npx wrangler deploy` from the project root still works for a manual deploy.
 

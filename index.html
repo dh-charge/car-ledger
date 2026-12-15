@@ -38,7 +38,7 @@
               id="model"
               name="model"
               type="search"
-              placeholder="BMW F80 M3, S2000, Cooper S…"
+              placeholder="BMW F80 M3, S2000, Cooper S, or #13169"
               spellcheck="false"
             />
           </label>
@@ -101,6 +101,7 @@
           <p>E90 figures are the July 2008 BMW saloon and touring tables. Weights there are DIN kerb.</p>
           <p>Audi A4 figures are the June 2015 launch press. Mercedes-Benz C-Class figures are the 2014 W205 sedan data.</p>
           <p>Volkswagen Golf GTI figures are the 2013 international press. The other Golf Mk7 engines are the 2012 launch press.</p>
+          <p>Golf Mk2 GTI 16V figures are Volkswagen’s own Golf II GTI history and vehicle data: 139 PS without a catalyst, 0–100 km/h in 8.5 s and 208 km/h, and 129 PS and 200 km/h with the regulated catalytic converter. The 168 Nm torque and the 55 L tank are the Golf II technical tables. The catalyst car’s 0–100 time is left blank because the sources disagree. The 1990–1992 US GTI 16V is the 2.0 16V (9A), 134 hp (136 PS) and 180 Nm, from the engine tables for the Golf Mk2.</p>
           <p>Audi A3 Sportback figures are the 2020 launch press. Consumption ranges are left blank.</p>
           <p>The A4 1.4 TFSI sedan weight is unladen, without a driver.</p>
           <p>Porsche 911 Carrera figures are the July 2019 newsroom, with the DIN weight from the technical sheet. The 0–100 time is without Sport Chrono.</p>
@@ -136,10 +137,11 @@
           <h3>Request a model</h3>
           <button type="button" data-action="close-request">Close</button>
         </div>
-        <p>Name a model or variant to add. It stays off the catalogue until it is marked checked. A checked request then appears here by name, with blank figures, until a published spec is added.</p>
+        <p>Name a model or variant to add. If it is a missing version of a car already listed, give that car’s ID, shown as a # number on its details. A request stays off the catalogue until it is marked checked. A checked request then appears here by name, with blank figures, until a published spec is added.</p>
         <div class="suggest-grid">
           <label>Brand and model<input name="model" required maxlength="180" placeholder="Tesla Model 3, Audi RS 6 Avant" /></label>
           <label>Variant or year<input name="variant" maxlength="120" placeholder="Long Range, C8, 2020" /></label>
+          <label>Similar car ID, if there is one<input name="like" maxlength="12" inputmode="numeric" placeholder="#13169" /></label>
           <label>Published source, if you have one<input name="source" maxlength="240" placeholder="Brochure, press kit, or page" /></label>
           <button type="submit">Send request</button>
         </div>
@@ -171,6 +173,7 @@
     <script src="js/us-range.js"></script>
     <script src="js/current-range.js"></script>
     <script src="js/fill-europe.js"></script>
+    <script src="js/car-ids.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

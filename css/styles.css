@@ -467,10 +467,10 @@ tr:focus-visible {
 .board {
   position: fixed;
   z-index: 23;
-  overflow: auto;
+  overflow: hidden;
   margin: 0;
-  width: max-content;
-  max-width: min(34rem, calc(100vw - 1.25rem));
+  display: flex;
+  flex-direction: column;
 }
 
 .sheet {
@@ -754,10 +754,11 @@ img.logo-plate {
 }
 
 .compare-table .car-photo {
-  height: 3.2rem;
-  max-height: 3.2rem;
-  margin: 0 0 0.25rem;
+  height: 4em;
+  max-height: 4em;
+  margin: 0 0 0.25em;
 }
+.board.no-photos .car-photo { display: none; }
 
 .detail-table {
   width: 100%;
@@ -1241,45 +1242,55 @@ dl {
 .sources-body p:last-child { margin-bottom: 0; }
 
 .compare-table {
-  width: max-content;
+  width: 100%;
   min-width: 0;
-  table-layout: auto;
+  table-layout: fixed;
   border-collapse: collapse;
+  font-size: var(--board-fs, 0.84rem);
 }
 
 .compare-table th,
 .compare-table td {
-  padding: 0.18rem 0.35rem;
+  padding: 0.2em 0.4em;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
   white-space: normal;
-  font-size: 0.8rem;
+  font-size: 1em;
 }
+.board.break-words .compare-table th,
+.board.break-words .compare-table td { overflow-wrap: anywhere; }
+.board.break-words .compare-table .body-pick,
+.board.break-words .compare-table .focus-btn { white-space: normal; }
 
-.compare-table thead th { max-width: 8.5rem; }
-.compare-table thead th strong { font-size: 0.92rem; }
-.compare-table .sheet-kicker { font-size: 0.66rem; }
+.compare-table col.board-label { width: 6.8em; }
+.compare-table thead th strong { font-size: 1.15em; }
+.compare-table .sheet-kicker { font-size: 0.8em; }
+.compare-table .split-figs { display: flex; flex-direction: column; }
+.compare-table .split-line { white-space: normal; flex-wrap: wrap; }
+.compare-table .body-code,
+.compare-table .body-pick,
+.compare-table .focus-btn,
+.compare-table .focus-pill { font-size: 0.8em; }
+.compare-table .focus-btn { min-width: 0; }
+.compare-table .delta,
+.compare-table .score { margin-left: 0.2em; font-size: 0.85em; white-space: nowrap; }
+.compare-table .body-pick,
+.compare-table .focus-btn,
+.compare-table .focus-pill { white-space: nowrap; }
 
-.compare-table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-}
+.compare-table thead th { background: var(--surface); }
 
 .compare-table tbody th {
-  position: sticky;
-  left: 0;
   background: var(--surface);
   color: var(--muted);
   font-weight: 600;
-  min-width: 5.4rem;
 }
 
 .compare-table thead th.is-focus,
 .compare-table td:nth-child(2) { background: var(--row-focus); }
 
-.board-scroll { overflow: auto; }
+.board-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: 0.3rem; }
 
 tbody tr.is-child td { background: var(--row-child); }
 tbody tr.is-child td.variant { text-align: left; }
@@ -1440,4 +1451,14 @@ tbody tr.is-child td.variant { text-align: left; }
   .brand-picker { margin-right: 0; }
   .clear { width: 100%; }
   main { width: 100%; }
+}
+
+.car-number {
+  margin-left: 0.35em;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+  cursor: text;
 }

@@ -11,3 +11,6 @@ __pycache__
 _*.py
 _*.js
 _*.json
+scripts
+.github
+README.md

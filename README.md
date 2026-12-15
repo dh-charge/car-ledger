@@ -15,7 +15,8 @@ Live site: https://car-ledger.dh-charge.workers.dev
 | `js/car-photos.js` | Wikimedia Commons photo file names, keyed by `brand|model|generation`. |
 | `review.html`, `worker/index.js`, `migrations/` | The suggestion and review API on Cloudflare Workers with D1. |
 | `server.py` | The same site and API for local use, with SQLite in `data/`. |
-| `scripts/validate.mjs` | Data checks (see below). |
+| `js/car-ids.js` | Each row's fixed ID number, keyed by row `id`. Written by `scripts/assign-ids.mjs`. |
+| `scripts/validate.mjs` | Data checks (see below). `scripts/load-catalogue.mjs` loads the rows for it and for `assign-ids.mjs`. |
 
 ## Run it locally
 
@@ -30,17 +31,27 @@ Then open http://127.0.0.1:4173/. The review queue is at `/review`, and its key 
 1. Put the row in the data file that suits it. For a new batch, add a file under `js/` and a `<script>` tag for it in `index.html` before `js/fill-europe.js`. `js/current-range.js` is a short example.
 2. Use the field names the other rows use: `brand`, `model`, `generation`, `years` (`2019–`, `2015–2018`, with an en dash), `variant`, `body`, `doors`, `fuel` (`Petrol`, `Diesel`, `Hybrid`, `Plug-in hybrid`, `Electric` or `LPG`), `drivetrain` (`FWD`, `RWD`, `AWD` or `4WD`), `transmission`, `powerKw`, `powerPs`, `torqueNm`, `zeroToHundred`, `topSpeedKmh`, `economyL100` or `energyKwh100`, `co2`, `batteryKwh`, `rangeKm`, the dimensions in mm and a unique `id`.
 3. Store only figures the manufacturer published. Leave a field out when the source gives a range, says "more than", or disagrees with another official source. Add a sentence to the Sources dialog in `index.html` naming the source.
-4. Run the checks:
+4. Give the new rows ID numbers, then run the checks:
+
+   ```bash
+   node scripts/assign-ids.mjs
+   ```
 
    ```bash
    node scripts/validate.mjs
    ```
 
+## Car IDs
+
+Every variant shows an ID such as `#13169` on its details and in the side-by-side view. People quote it when they suggest an edit or ask for a missing version of a car, and typing it in the search box finds that car. Suggestions sent from the site carry the number in their label, so it shows on the review page.
+
+Each row has its own number in `js/car-ids.js`. A variant's ID is the lowest number among its rows, so adding a body style or gearbox to it later keeps the same ID. Numbers are never changed or reused, even when a row is deleted. Don't rename a row's `id`: the row would get a new number.
+
 ## Data checks
 
 `scripts/validate.mjs` loads the page's scripts in a small stand-in for the browser, so it checks exactly the rows the page shows. It fails on:
 
-- missing or duplicate ids, and unknown fuel or drive values
+- missing or duplicate ids, rows without an ID number, a number given to two rows, and unknown fuel or drive values
 - kW and PS that do not agree (1 kW = 1.35962 PS)
 - year ranges that are malformed or end before they start
 - values outside a plausible range, such as a 0–100 km/h time under 1.8 s

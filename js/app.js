@@ -2688,12 +2688,32 @@ function rebuildGroups() {
   GROUPS = [...buckets.values()].map((members) => {
     members.sort(memberSort);
     const primary = members.find((car) => car.body === "Sedan") || members[0];
-    return { ...primary, id: members.map((car) => car.id).join("~"), members };
+    for (const car of members) car.number = CAR_NUMBERS[car.id] ?? null;
+    const numbered = members.map((car) => car.number).filter((value) => value != null);
+    // A variant's ID is the lowest number among its rows, so adding a body style
+    // or gearbox to a variant later does not change the number people quote.
+    const number = numbered.length ? Math.min(...numbered) : null;
+    return { ...primary, id: members.map((car) => car.id).join("~"), number, members };
   });
 }
 
 function groupById(id) {
   return GROUPS.find((group) => group.id === id) || null;
+}
+
+function groupByNumber(number) {
+  return GROUPS.find((group) => group.number === number) || null;
+}
+
+// "#13169", "13169" or "id 13169" in the search box finds that variant by its ID.
+function searchedNumber() {
+  const match = state.query.trim().match(/^(?:id\s*)?#?\s*(\d{5})$/i);
+  return match ? Number(match[1]) : null;
+}
+
+function numberTag(group) {
+  if (group?.number == null) return "";
+  return `<span class="car-number" title="Car ID. Quote it when you suggest an edit or request a model.">#${group.number}</span>`;
 }
 
 function consensus(group, key) {
@@ -3031,6 +3051,8 @@ function textMatches(haystack) {
 
 function matchesSearch(group) {
   if (state.brand !== "all" && group.brand !== state.brand) return false;
+  const number = searchedNumber();
+  if (number != null) return group.number === number;
   return textMatches(group.members.map(carHaystack).join(" "));
 }
 
@@ -3697,7 +3719,7 @@ function suggestionHtml(group) {
         <h3>Suggest an edit</h3>
         <button type="button" data-action="close-suggest">Close</button>
       </div>
-      <p>If a figure on this car is wrong or missing, write what it should say and where it was published. It is checked before it can be added to the catalogue.</p>
+      <p>If a figure on this car${group.number != null ? ` (ID #${group.number})` : ""} is wrong or missing, write what it should say and where it was published. It is checked before it can be added to the catalogue.</p>
       <div class="suggest-grid">
         <label>Detail<select name="field" required>${options}</select></label>
         <label>Suggested figure<input name="suggestion" required maxlength="240" placeholder="231 PS, or the missing tank size" /></label>
@@ -3771,7 +3793,7 @@ function renderSheet() {
   }
   sheetEl.innerHTML = `
     <div class="sheet-head">
-      <p class="sheet-kicker">${escapeHtml(generations ? `${group.brand} · ${generations}` : group.brand)}</p>
+      <p class="sheet-kicker">${escapeHtml(generations ? `${group.brand} · ${generations}` : group.brand)} ${numberTag(group)}</p>
       <div class="sheet-actions">
         ${favButton(group)}
         <button type="button" class="suggest-open" data-action="open-suggest">Suggest an edit</button>
@@ -3820,15 +3842,55 @@ function positionSheet() {
   sheetEl.style.maxHeight = `${Math.max(160, window.innerHeight - top - 8)}px`;
 }
 
+// The side-by-side board covers the table and never scrolls: it takes the table's
+// width and the height left below the controls (or the whole window when that is
+// too short), then shrinks its text until every row and column fits.
 function positionBoard() {
   if (boardEl.hidden) return;
   const card = document.querySelector(".table-card");
   if (!card) return;
   const rect = card.getBoundingClientRect();
-  boardEl.style.left = `${rect.left}px`;
-  boardEl.style.top = `${rect.top}px`;
-  boardEl.style.width = "";
-  boardEl.style.maxHeight = `${Math.max(180, Math.min(rect.height - 8, window.innerHeight - rect.top - 8))}px`;
+  const gap = 8;
+  let top = Math.max(gap, rect.top);
+  let left = rect.left;
+  let width = rect.width;
+  if (window.innerHeight - top < window.innerHeight * 0.6) {
+    top = gap;
+    left = gap;
+    width = window.innerWidth - gap * 2;
+  }
+  boardEl.style.left = `${left}px`;
+  boardEl.style.top = `${top}px`;
+  boardEl.style.width = `${width}px`;
+  boardEl.style.height = `${window.innerHeight - top - gap}px`;
+  boardEl.style.maxHeight = "";
+  fitBoard();
+}
+
+function fitBoard() {
+  const scroll = boardEl.querySelector(".board-scroll");
+  const table = boardEl.querySelector(".compare-table");
+  if (!scroll || !table) return;
+  const cells = [...table.querySelectorAll("th, td")];
+  const tooTall = () => table.offsetHeight > scroll.clientHeight + 1;
+  const tooWide = () => table.scrollWidth > scroll.clientWidth + 1 || cells.some((cell) => cell.scrollWidth > cell.clientWidth + 1);
+  const overflows = () => tooTall() || tooWide();
+  table.style.zoom = "";
+  boardEl.classList.remove("no-photos", "break-words");
+  let size = 0.92;
+  table.style.setProperty("--board-fs", `${size}rem`);
+  while (overflows() && size > 0.56) {
+    // Drop the photos before the text gets small.
+    if (size <= 0.78 && !boardEl.classList.contains("no-photos")) boardEl.classList.add("no-photos");
+    else size = Math.round((size - 0.02) * 100) / 100;
+    table.style.setProperty("--board-fs", `${size}rem`);
+  }
+  // Still too wide at the smallest size: let long words break.
+  if (tooWide()) boardEl.classList.add("break-words");
+  if (overflows()) {
+    const scale = Math.min(scroll.clientHeight / table.offsetHeight, scroll.clientWidth / table.scrollWidth);
+    table.style.zoom = String(Math.max(0.3, scale * 0.99));
+  }
 }
 
 function renderFavouritesButton() {
@@ -3957,7 +4019,7 @@ function renderBoard() {
         : `<button type="button" class="focus-btn" data-action="set-focus" data-id="${escapeHtml(car.id)}">Set focus</button>`;
       return `<th class="${isFocus ? "is-focus" : ""}">
         ${carPhotoHtml(car)}
-        <p class="sheet-kicker">${escapeHtml(car.brand)} · ${escapeHtml([...new Set(car.members.map((item) => item.generation))].join(" · "))}</p>
+        <p class="sheet-kicker">${escapeHtml(car.brand)} · ${escapeHtml([...new Set(car.members.map((item) => item.generation))].join(" · "))} ${numberTag(car)}</p>
         <strong>${escapeHtml(car.variant)}</strong>
         <div class="sheet-meta"><span class="board-picks">${bodyPicks(car)}</span></div>
         <div class="board-actions">${action}</div>
@@ -3976,6 +4038,7 @@ function renderBoard() {
     </div>
     <div class="board-scroll">
       <table class="compare-table">
+        <colgroup><col class="board-label" />${cars.map(() => "<col />").join("")}</colgroup>
         <thead><tr><th scope="col"><span class="sr-only">Detail</span></th>${heads}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
@@ -4279,7 +4342,7 @@ sheetEl.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         carId: state.selectedId,
-        carLabel: group ? `${group.brand} ${group.model} ${group.variant}` : state.selectedId,
+        carLabel: group ? `${group.number != null ? `#${group.number} ` : ""}${group.brand} ${group.model} ${group.variant}` : state.selectedId,
         field: String(data.get("field") || "Something missing"),
         suggestion,
         source: String(data.get("source") || "").trim(),
@@ -4430,13 +4493,30 @@ document.querySelector("#request-from-empty").addEventListener("click", () => op
 requestDialog.addEventListener("click", (event) => {
   if (event.target.closest("[data-action='close-request']")) requestDialog.close();
 });
+// The optional "like this car" ID on a request: "" when blank, false when no
+// variant has that number, otherwise a short note naming the car.
+function requestLike(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  const match = text.match(/^#?\s*(\d{5})$/);
+  const group = match ? groupByNumber(Number(match[1])) : null;
+  if (!group) return false;
+  return `like #${group.number} (${group.brand} ${group.model} ${group.variant})`;
+}
+
 requestForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(requestForm);
   const model = String(data.get("model") || "").trim();
   const variant = String(data.get("variant") || "").trim();
+  const like = requestLike(data.get("like"));
   const note = requestForm.querySelector(".suggest-note");
   if (!model) return;
+  if (like === false) {
+    note.hidden = false;
+    note.textContent = "No car has that ID. Check the number on the car's details, or leave it blank.";
+    return;
+  }
   note.hidden = false;
   note.textContent = "Sending…";
   try {
@@ -4447,7 +4527,7 @@ requestForm.addEventListener("submit", async (event) => {
         carId: "request",
         carLabel: model,
         field: "Request a model",
-        suggestion: variant ? `${model} — ${variant}` : model,
+        suggestion: [variant ? `${model} — ${variant}` : model, like].filter(Boolean).join(", "),
         source: String(data.get("source") || "").trim(),
       }),
     });

@@ -2,7 +2,7 @@
 
 A searchable catalogue of production-car specifications: power, torque, 0–62, top speed, economy, range, battery, tank and dimensions. You can filter every column, compare cars side by side, switch units (metric, UK, US) and star favourites. Visitors can suggest corrections or request models, and those go into a review queue.
 
-Live site: https://car-ledger.car-ledger.workers.dev
+Live site: https://car-ledger.momentum-app.workers.dev
 
 ## How it fits together
 
@@ -51,8 +51,8 @@ It warns about CO₂ that does not fit the stated consumption, diesel-named engi
 
 ## Deploy
 
-```bash
-npx wrangler deploy
-```
+The repository is connected to Cloudflare Workers Builds. Merging into `master` deploys the live site: Cloudflare runs `npx wrangler deploy` from the repository root, with no build step. Pushes to other branches get a preview version instead. Build results show as a check on the commit and in the Worker's **Deployments** page.
+
+To deploy by hand from your own computer, run `npx wrangler deploy` from the project root.
 
 `.assetsignore` keeps `data/`, the server, the Worker source and the tooling out of the static assets. The review key is the `REVIEW_KEY` Worker secret.

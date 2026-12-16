@@ -182,6 +182,7 @@ function addLexus() {
     phase: "XE10",
     variant: "IS 200",
     seats: 5,
+    tankL: 70,
     market: "Europe",
     engine: "1G-FE",
     layout: "Inline-6",
@@ -205,7 +206,8 @@ function addLexus() {
       zeroToHundred: 9.5,
       topSpeedKmh: 215,
       weightKg: null,
-      economyL100: null,
+      // 29.1 mpg combined in the Lexus UK launch release.
+      economyL100: 9.7,
       co2: null,
       lengthMm: 4400,
       widthMm: 1720,
@@ -222,8 +224,9 @@ function addLexus() {
       zeroToHundred: 11.2,
       topSpeedKmh: 205,
       weightKg: null,
-      economyL100: null,
-      co2: null,
+      // Not in the Lexus UK material found: Carfolio's figures for the automatic.
+      economyL100: 9.8,
+      co2: 234,
       lengthMm: 4400,
       widthMm: 1720,
       heightMm: 1410,
@@ -3778,7 +3781,7 @@ function renderSheet() {
   showScores = true;
   let rows = "";
   try {
-    rows = BOARD_ROWS.map(([label, value]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${boardValue(value(group, focus))}</td></tr>`).join("");
+    rows = boardRows([group]).map(([label, value]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${boardValue(value(group, focus))}</td></tr>`).join("");
   } finally {
     showScores = false;
   }
@@ -3833,39 +3836,66 @@ function positionSheet() {
   sheetEl.style.maxHeight = `${Math.max(160, window.innerHeight - top - 8)}px`;
 }
 
-// The side-by-side board covers the table and never scrolls: it takes the table's
-// width and the height left below the controls (or the whole window when that is
-// too short). Columns are only as wide as their contents, never wrap, and sit in
-// the middle; the text shrinks until every row and column fits.
-function positionBoard() {
-  if (boardEl.hidden) return;
+// The side-by-side board floats over the table as a box only as big as its
+// contents, centred on the table. It never scrolls: when the contents are bigger
+// than the space below the controls (or the whole window, when that space is
+// short), the text shrinks until they fit.
+function boardArea(whole = false) {
   const card = document.querySelector(".table-card");
-  if (!card) return;
+  if (!card) return null;
   const rect = card.getBoundingClientRect();
   const gap = 8;
-  let top = Math.max(gap, rect.top);
-  let left = rect.left;
-  let width = rect.width;
-  if (window.innerHeight - top < window.innerHeight * 0.6) {
-    top = gap;
-    left = gap;
-    width = window.innerWidth - gap * 2;
+  const top = Math.max(gap, rect.top + gap);
+  if (whole || window.innerHeight - top < window.innerHeight * 0.6) {
+    return { left: gap, top: gap, width: window.innerWidth - gap * 2, height: window.innerHeight - gap * 2 };
   }
-  boardEl.style.left = `${left}px`;
-  boardEl.style.top = `${top}px`;
-  boardEl.style.width = `${width}px`;
-  boardEl.style.height = `${window.innerHeight - top - gap}px`;
-  boardEl.style.maxHeight = "";
-  fitBoard();
+  const left = Math.max(gap, rect.left + gap);
+  const right = Math.min(window.innerWidth - gap, rect.right - gap);
+  return { left, top, width: right - left, height: window.innerHeight - top - gap };
 }
 
-function fitBoard() {
+function positionBoard() {
+  if (boardEl.hidden) return;
+  let area = boardArea();
+  if (!area) return;
+  const place = (box) => {
+    boardEl.style.top = `${box.top}px`;
+    boardEl.style.left = `${box.left}px`;
+    boardEl.style.maxWidth = `${box.width}px`;
+    boardEl.style.maxHeight = `${box.height}px`;
+    boardEl.style.height = "";
+    return fitBoard(box);
+  };
+  // Below the controls first; if that only fits with small text, use the whole
+  // window height instead (a short laptop screen).
+  if (place(area) < 0.8) {
+    const whole = boardArea(true);
+    if (whole.height > area.height) {
+      area = whole;
+      place(area);
+    }
+  }
+  boardEl.style.left = `${area.left + Math.max(0, (area.width - boardEl.offsetWidth) / 2)}px`;
+}
+
+function fitBoard(area) {
   const scroll = boardEl.querySelector(".board-scroll");
   const table = boardEl.querySelector(".compare-table");
-  if (!scroll || !table) return;
-  const overflows = () => table.offsetHeight > scroll.clientHeight + 1 || table.offsetWidth > scroll.clientWidth + 1;
+  const head = boardEl.querySelector(".board-head");
+  if (!scroll || !table || !head) return;
+  const box = getComputedStyle(boardEl);
+  const across = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((sum, key) => sum + parseFloat(box[key]), 0);
+  const down = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((sum, key) => sum + parseFloat(box[key]), 0);
+  const roomWide = area.width - across;
+  const roomTall = () => area.height - down - head.offsetHeight - parseFloat(getComputedStyle(scroll).marginTop);
+  const cells = [...table.querySelectorAll("th, td")];
+  // In the wrapping layout a word wider than its column spills out of the cell
+  // rather than widening the table, so check the cells too.
+  const cellSpill = () => boardEl.classList.contains("board-wrap") && cells.some((cell) => cell.scrollWidth > cell.clientWidth + 1);
+  const overflows = () => table.offsetWidth > roomWide + 1 || table.offsetHeight > roomTall() + 1 || cellSpill();
+  let size = 0;
   const shrink = (from, to) => {
-    let size = from;
+    size = from;
     table.style.setProperty("--board-fs", `${size}rem`);
     while (overflows() && size > to) {
       // Drop the photos before the text gets small.
@@ -3875,18 +3905,24 @@ function fitBoard() {
     }
   };
   table.style.zoom = "";
-  boardEl.classList.remove("no-photos", "board-wrap");
+  boardEl.style.width = "";
+  boardEl.classList.remove("no-photos", "board-wrap", "board-break");
   shrink(0.92, 0.66);
   // Too many cars for one line each at a readable size (a phone with five or six
-  // cars): let the columns share the width and wrap instead.
-  if (overflows()) {
+  // cars): the columns share the whole width and wrap instead.
+  if (table.offsetWidth > roomWide + 1) {
     boardEl.classList.add("board-wrap");
+    boardEl.style.width = `${area.width}px`;
     shrink(0.86, 0.56);
   }
+  // Still a word too long for its column at the smallest size: let it break.
+  if (cellSpill()) boardEl.classList.add("board-break");
   if (overflows()) {
-    const scale = Math.min(scroll.clientHeight / table.offsetHeight, scroll.clientWidth / table.offsetWidth);
+    const scale = Math.min(roomTall() / table.offsetHeight, roomWide / table.offsetWidth);
     table.style.zoom = String(Math.max(0.3, scale * 0.99));
+    return size * scale;
   }
+  return size;
 }
 
 function renderFavouritesButton() {
@@ -3954,6 +3990,24 @@ function renderPopover() {
     })
     .join("");
   positionPopover();
+}
+
+// Rows that only mean something for some fuels. A row is hidden when none of the
+// cars shown can have it: petrol and diesel cars have no battery or electric
+// range, and electric cars have no engine capacity, fuel tank or CO₂.
+const BOARD_ROW_APPLIES = {
+  Capacity: (car) => car.fuel !== "Electric",
+  Tank: (car) => car.fuel !== "Electric",
+  "CO₂": (car) => car.fuel !== "Electric",
+  Battery: (car) => car.fuel === "Electric" || car.fuel === "Plug-in hybrid",
+  Range: (car) => car.fuel === "Electric" || car.fuel === "Plug-in hybrid",
+};
+
+function boardRows(groups) {
+  return BOARD_ROWS.filter(([label]) => {
+    const applies = BOARD_ROW_APPLIES[label];
+    return !applies || groups.some((group) => group.members.some(applies));
+  });
 }
 
 const BOARD_ROWS = [
@@ -4024,7 +4078,7 @@ function renderBoard() {
       </th>`;
     })
     .join("");
-  const rows = BOARD_ROWS.map(([label, value]) => {
+  const rows = boardRows(cars).map(([label, value]) => {
     const cells = cars.map((car) => `<td>${boardValue(value(car, focus))}</td>`).join("");
     return `<tr><th scope="row">${escapeHtml(label)}</th>${cells}</tr>`;
   }).join("");
@@ -4503,9 +4557,21 @@ document.querySelector("#favourites-toggle").addEventListener("click", () => {
 
 const photoZoom = document.querySelector("#photo-zoom");
 
+// Wikimedia Commons photos are used under their authors' licences, which ask for
+// credit, so the enlarged photo links to its Commons page (author and licence).
 function openPhoto(src) {
   const img = photoZoom.querySelector("img");
-  img.src = String(src).replace(/([?&])width=\d+/, "$1width=1600");
+  const credit = photoZoom.querySelector(".photo-credit");
+  const url = String(src);
+  img.src = url.replace(/([?&])width=\d+/, "$1width=1600");
+  const commons = url.match(/Special:FilePath\/([^?]+)/);
+  if (commons) {
+    const file = decodeURIComponent(commons[1]);
+    credit.innerHTML = `Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(" ", "_"))}" target="_blank" rel="noopener">${escapeHtml(file)}</a>, Wikimedia Commons. The author and licence are on that page.`;
+  } else {
+    credit.textContent = url.includes("/api/images/") ? "Photo sent with a suggestion and checked before it was shown." : "";
+  }
+  credit.hidden = !credit.textContent;
   photoZoom.showModal();
 }
 
@@ -4596,6 +4662,10 @@ addAudiMore();
 addMoreCars();
 addPerformance();
 addBodyStyles();
+// Figures added to generated rows (js/figure-updates.js), now that every row exists.
+for (const car of CARS) {
+  if (typeof FIGURE_UPDATES !== "undefined" && FIGURE_UPDATES[car.id]) Object.assign(car, FIGURE_UPDATES[car.id]);
+}
 paintMastCode();
 rebuildGroups();
 renderBrandOptions();

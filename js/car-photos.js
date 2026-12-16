@@ -287,6 +287,8 @@ const CAR_PHOTO_FILES = {
   "Tesla|Model Y|2025": "Tesla Model Y 2025 at Santana Row dllu 02.jpg",
   "Toyota|GR Supra|A90": "Toyota Supra (A90) IMG 4906.jpg",
   "Toyota|GR86|ZN8": "Toyota GR86 2.4 6MT Premium ZN8 Crystal Black Silica (17).jpg",
+  "Volkswagen|Golf|Mk2|1.8 GTI 16v": "Volkswagen Golf II GTI 16V IMG 9644.jpg",
+  "Volkswagen|Golf|Mk2|1.8 GTI 16v catalyst": "Volkswagen Golf II GTI 16V IMG 9644.jpg",
   "Volkswagen|Golf|Mk5": "VOLKSWAGEN GOLF R32 (Mk5 A5) China.jpg",
   "Volkswagen|Golf|Mk7": "VOLKSWAGEN GOLF (Mk7, Typ 5G) China.jpg",
   "Volkswagen|Golf|Mk8": "VOLKSWAGEN GOLF (Mk8 CD1) China.jpg",

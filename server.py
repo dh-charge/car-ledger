@@ -11,6 +11,8 @@ A checked model request is listed on the catalogue by name, with blank figures. 
 
 import json
 import mimetypes
+from email.parser import BytesParser
+from email.policy import default as email_policy
 import secrets
 import sqlite3
 from datetime import datetime, timezone
@@ -25,6 +27,13 @@ KEY_PATH = DATA / "review-key.txt"
 HOST = "127.0.0.1"
 PORT = 4173
 MAX_BODY = 8000
+MAX_PHOTOS = 3
+MAX_PHOTO_BYTES = 1_500_000
+MAX_UPLOAD = MAX_PHOTOS * MAX_PHOTO_BYTES + 20_000
+WITH_IMAGES = (
+    "SELECT s.*, (SELECT group_concat(i.id) FROM suggestion_images i "
+    "WHERE i.suggestion_id = s.id) AS image_ids FROM suggestions s"
+)
 
 STATUSES = {"pending", "ready", "rejected"}
 
@@ -62,6 +71,18 @@ def connect():
         )
         """
     )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS suggestion_images (
+            id INTEGER PRIMARY KEY,
+            suggestion_id INTEGER NOT NULL,
+            created TEXT NOT NULL,
+            mime TEXT NOT NULL,
+            bytes INTEGER NOT NULL,
+            data BLOB NOT NULL
+        )
+        """
+    )
     db.commit()
     return db
 
@@ -70,7 +91,22 @@ def clean(value, limit):
     return " ".join(str(value or "").split())[:limit]
 
 
+def image_ids(row):
+    return [int(part) for part in str(row["image_ids"] or "").split(",") if part]
+
+
+def sniff(data):
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:4] == b"\x89PNG":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return ""
+
+
 def row_public(row):
+    images = image_ids(row)
     return {
         "id": row["id"],
         "created": row["created"],
@@ -78,6 +114,8 @@ def row_public(row):
         "suggestion": row["suggestion"],
         "source": row["source"],
         "status": row["status"],
+        "photoCount": len(images),
+        "images": images if row["status"] == "ready" else [],
     }
 
 
@@ -89,6 +127,7 @@ def row_full(row):
             "carLabel": row["car_label"],
             "reviewNote": row["review_note"],
             "reviewed": row["reviewed"],
+            "images": image_ids(row),
         }
     )
     return item
@@ -118,6 +157,45 @@ class Handler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError):
             return None
 
+    def read_form(self):
+        """A multipart suggestion: (fields, photos) or an error string."""
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        if length <= 0 or length > MAX_UPLOAD:
+            return "The photos are too large"
+        raw = self.rfile.read(length)
+        head = ("Content-Type: %s\r\n\r\n" % self.headers.get("Content-Type", "")).encode("latin-1")
+        message = BytesParser(policy=email_policy).parsebytes(head + raw)
+        if not message.is_multipart():
+            return "Send the suggestion as a form"
+        fields, photos = {}, []
+        for part in message.iter_parts():
+            name = part.get_param("name", header="content-disposition")
+            if name == "photos" and part.get_filename() is not None:
+                data = part.get_payload(decode=True) or b""
+                if not data:
+                    continue
+                if len(data) > MAX_PHOTO_BYTES:
+                    return "Each photo must be under 1.5 MB"
+                mime = sniff(data)
+                if not mime:
+                    return "Photos must be JPEG, PNG or WebP"
+                photos.append((mime, data))
+            elif name in {"carId", "carLabel", "field", "suggestion", "source"}:
+                fields[name] = (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
+        if len(photos) > MAX_PHOTOS:
+            return "Send at most %d photos" % MAX_PHOTOS
+        return fields, photos
+
+    def send_image(self, row, cache):
+        data = bytes(row["data"])
+        self.send_response(200)
+        self.send_header("Content-Type", row["mime"])
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
     def authorized(self):
         sent = self.headers.get("X-Review-Key", "")
         return secrets.compare_digest(sent, review_key())
@@ -129,12 +207,7 @@ class Handler(BaseHTTPRequestHandler):
             if query.get("ready", [""])[0] == "1":
                 with connect() as db:
                     rows = db.execute(
-                        """
-                        SELECT id, car_id, car_label, field, suggestion, status
-                        FROM suggestions
-                        WHERE status = 'ready'
-                        ORDER BY id DESC
-                        """
+                        WITH_IMAGES + " WHERE s.status = 'ready' ORDER BY s.id DESC"
                     ).fetchall()
                 self.send_json(
                     200,
@@ -147,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
                                 "field": row["field"],
                                 "suggestion": row["suggestion"],
                                 "status": row["status"],
+                                "images": image_ids(row),
                             }
                             for row in rows
                         ]
@@ -159,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with connect() as db:
                 rows = db.execute(
-                    "SELECT * FROM suggestions WHERE car_id = ? ORDER BY id DESC",
+                    WITH_IMAGES + " WHERE s.car_id = ? ORDER BY s.id DESC",
                     (car_id,),
                 ).fetchall()
             self.send_json(200, {"suggestions": [row_public(row) for row in rows]})
@@ -169,8 +243,34 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(401, {"error": "Review key required"})
                 return
             with connect() as db:
-                rows = db.execute("SELECT * FROM suggestions ORDER BY id DESC").fetchall()
+                rows = db.execute(WITH_IMAGES + " ORDER BY s.id DESC").fetchall()
             self.send_json(200, {"suggestions": [row_full(row) for row in rows]})
+            return
+        parts = parsed.path.strip("/").split("/")
+        if len(parts) == 3 and parts[:2] == ["api", "images"] and parts[2].isdigit():
+            with connect() as db:
+                row = db.execute(
+                    "SELECT i.mime, i.data FROM suggestion_images i JOIN suggestions s "
+                    "ON s.id = i.suggestion_id WHERE i.id = ? AND s.status = 'ready'",
+                    (int(parts[2]),),
+                ).fetchone()
+            if not row:
+                self.send_json(404, {"error": "Unknown photo"})
+                return
+            self.send_image(row, "public, max-age=3600")
+            return
+        if len(parts) == 4 and parts[:3] == ["api", "review", "images"] and parts[3].isdigit():
+            if not self.authorized():
+                self.send_json(401, {"error": "Review key required"})
+                return
+            with connect() as db:
+                row = db.execute(
+                    "SELECT mime, data FROM suggestion_images WHERE id = ?", (int(parts[3]),)
+                ).fetchone()
+            if not row:
+                self.send_json(404, {"error": "Unknown photo"})
+                return
+            self.send_image(row, "private, no-store")
             return
         if parsed.path == "/review":
             self.serve_file(ROOT / "review.html")
@@ -180,7 +280,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         if parsed.path == "/api/suggestions":
-            payload = self.read_json()
+            photos = []
+            if self.headers.get("Content-Type", "").startswith("multipart/form-data"):
+                form = self.read_form()
+                if isinstance(form, str):
+                    self.send_json(400, {"error": form})
+                    return
+                payload, photos = form
+            else:
+                payload = self.read_json()
             if not isinstance(payload, dict):
                 self.send_json(400, {"error": "Send a JSON suggestion"})
                 return
@@ -189,8 +297,8 @@ class Handler(BaseHTTPRequestHandler):
             field = clean(payload.get("field"), 40)
             suggestion = clean(payload.get("suggestion"), 240)
             source = clean(payload.get("source"), 240)
-            if not car_id or not label or not field or not suggestion:
-                self.send_json(400, {"error": "A car, detail, and suggested figure are required"})
+            if not car_id or not label or not field or (not suggestion and not photos):
+                self.send_json(400, {"error": "A car, detail, and suggested figure or photo are required"})
                 return
             with connect() as db:
                 cursor = db.execute(
@@ -201,8 +309,13 @@ class Handler(BaseHTTPRequestHandler):
                     """,
                     (now(), car_id, label, field, suggestion, source),
                 )
+                for mime, data in photos:
+                    db.execute(
+                        "INSERT INTO suggestion_images (suggestion_id, created, mime, bytes, data) VALUES (?, ?, ?, ?, ?)",
+                        (cursor.lastrowid, now(), mime, len(data), sqlite3.Binary(data)),
+                    )
                 db.commit()
-                saved = db.execute("SELECT * FROM suggestions WHERE id = ?", (cursor.lastrowid,)).fetchone()
+                saved = db.execute(WITH_IMAGES + " WHERE s.id = ?", (cursor.lastrowid,)).fetchone()
             self.send_json(201, row_public(saved))
             return
         parts = parsed.path.strip("/").split("/")
@@ -232,7 +345,7 @@ class Handler(BaseHTTPRequestHandler):
                     (status, note, now(), int(parts[2])),
                 )
                 db.commit()
-                saved = db.execute("SELECT * FROM suggestions WHERE id = ?", (int(parts[2]),)).fetchone()
+                saved = db.execute(WITH_IMAGES + " WHERE s.id = ?", (int(parts[2]),)).fetchone()
             self.send_json(200, row_full(saved))
             return
         self.send_json(404, {"error": "Unknown address"})

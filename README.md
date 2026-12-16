@@ -47,6 +47,12 @@ Every variant shows an ID such as `#13169` on its details and in the side-by-sid
 
 Each row has its own number in `js/car-ids.js`. A variant's ID is the lowest number among its rows, so adding a body style or gearbox to it later keeps the same ID. Numbers are never changed or reused, even when a row is deleted. Don't rename a row's `id`: the row would get a new number.
 
+## Suggestions and photos
+
+**Suggest an edit** takes a figure, a source and up to three photos. The page shrinks each photo to at most 1600 px on its longest side and re-encodes it as JPEG before sending. That also strips the camera's location and other metadata. The server accepts JPEG, PNG or WebP files under 1.5 MB, checked by their content rather than their name. Photos are stored in the `suggestion_images` table next to the suggestion.
+
+Until a suggestion is marked Checked on `/review`, its photos are visible only there, with the review key. The public only sees how many were sent. Once checked, they are served from `/api/images/<id>`. A checked suggestion whose detail is **Photo** becomes that car's picture in place of the Wikimedia one. Photos sent with other details, such as a brochure page, show as thumbnails under the suggestion.
+
 ## Data checks
 
 `scripts/validate.mjs` loads the page's scripts in a small stand-in for the browser, so it checks exactly the rows the page shows. It fails on:
@@ -67,3 +73,9 @@ The repository is connected to Cloudflare Workers Builds. Merging into `master` 
 To deploy by hand from your own computer, run `npx wrangler deploy` from the project root.
 
 `.assetsignore` keeps `data/`, the server, the Worker source and the tooling out of the static assets. The review key is the `REVIEW_KEY` Worker secret.
+
+Database changes live in `migrations/`. Deploys don't apply them, so apply a new one to the live database before merging the code that needs it:
+
+```bash
+npx wrangler d1 migrations apply car-ledger-reviews --remote
+```

@@ -3669,43 +3669,18 @@ function bodyPicks(group) {
     .join("");
 }
 
-function sizeHtml(group) {
-  if (!group) return "N/A";
-  const clusters = [];
-  for (const car of group.members) {
-    const text = sized(car);
-    if (!text) continue;
-    const existing = clusters.find((item) => item.text === text);
-    if (existing) existing.cars.push(car);
-    else clusters.push({ text, cars: [car] });
-  }
-  if (!clusters.length) return "N/A";
-  if (clusters.length === 1) {
-    const who = clusters[0].cars.length === group.members.length ? "" : ` ${axisParts(clusters[0].cars, group.members)}`;
-    return `${clusters[0].text}${who}`;
-  }
-  return clusters
-    .map((item) => `<span class="body-bit">${item.text} ${axisParts(item.cars, group.members)}</span>`)
-    .join('<span class="body-sep"> · </span>');
-}
-
-function sized(car) {
-  if (!car.lengthMm || !car.widthMm || !car.heightMm) return null;
-  const unit = state.units.length === "in" ? "in" : "mm";
-  const length = state.units.length === "in" ? car.lengthMm / 25.4 : car.lengthMm;
-  const width = state.units.length === "in" ? car.widthMm / 25.4 : car.widthMm;
-  const height = state.units.length === "in" ? car.heightMm / 25.4 : car.heightMm;
-  const digits = state.units.length === "in" ? 1 : 0;
-  return `${formatNumber(length, digits)} × ${formatNumber(width, digits)} × ${formatNumber(height, digits)} ${unit}`;
-}
-
 function sheetFigure(group, key, focus, format) {
   return figureHtml(group, key, focus, format, true);
 }
 
-const SUGGESTION_FIELDS = ["Power", "Torque", "0–62", "Top speed", "Economy", "CO₂", "Kerb weight", "Tank", "Battery", "Range", "Engine", "Gearbox", "Year", "Something missing"];
+const MAX_PHOTOS = 3;
+const PHOTO_EDGE = 1600;
+const PHOTO_BYTES = 1_400_000;
 
-function suggestionStatus(status) {
+const SUGGESTION_FIELDS = ["Photo", "Power", "Torque", "0–62", "Top speed", "Economy", "CO₂", "Kerb weight", "Tank", "Battery", "Range", "Engine", "Gearbox", "Year", "Something missing"];
+
+function suggestionStatus(status, field) {
+  if (status === "ready" && field === "Photo") return "Checked. This photo is on the catalogue.";
   if (status === "ready") return "Checked. This figure is on the catalogue.";
   if (status === "rejected") return "Not used.";
   return "Waiting to be checked.";
@@ -3722,8 +3697,10 @@ function suggestionHtml(group) {
       <p>If a figure on this car${group.number != null ? ` (ID #${group.number})` : ""} is wrong or missing, write what it should say and where it was published. It is checked before it can be added to the catalogue.</p>
       <div class="suggest-grid">
         <label>Detail<select name="field" required>${options}</select></label>
-        <label>Suggested figure<input name="suggestion" required maxlength="240" placeholder="231 PS, or the missing tank size" /></label>
+        <label>Suggested figure<input name="suggestion" maxlength="240" placeholder="231 PS, or the missing tank size" /></label>
         <label>Published source<input name="source" maxlength="240" placeholder="Press kit, brochure, or page" /></label>
+        <label>Photos, up to ${MAX_PHOTOS}<input name="photos" type="file" accept="image/*" multiple /></label>
+        <p class="suggest-hint">Choose Photo above to offer a picture of this car, or attach a photo of a brochure or spec sheet as the source. Photos are only shown once they have been checked.</p>
         <button type="submit">Send suggestion</button>
       </div>
       <p class="suggest-note" hidden></p>
@@ -3750,11 +3727,23 @@ async function refreshSuggestions() {
   list.innerHTML = items
     .map(
       (item) => `<li>
-        <span><strong>${escapeHtml(item.field)}</strong> ${escapeHtml(item.suggestion)}${item.source ? ` <span class="suggest-source">${escapeHtml(item.source)}</span>` : ""}</span>
-        <span class="suggest-state is-${escapeHtml(item.status)}">${escapeHtml(suggestionStatus(item.status))}</span>
+        <span><strong>${escapeHtml(item.field)}</strong> ${escapeHtml(item.suggestion)}${item.source ? ` <span class="suggest-source">${escapeHtml(item.source)}</span>` : ""}${suggestionPhotos(item)}</span>
+        <span class="suggest-state is-${escapeHtml(item.status)}">${escapeHtml(suggestionStatus(item.status, item.field))}</span>
       </li>`,
     )
     .join("");
+}
+
+// Checked photos are shown as thumbnails; unchecked ones only as a count.
+function suggestionPhotos(item) {
+  const images = (item.images || []).filter(Number.isInteger);
+  if (images.length) {
+    return `<span class="suggest-photos">${images
+      .map((id) => `<img class="suggest-photo" src="/api/images/${id}" alt="Photo sent with this suggestion" loading="lazy" onerror="this.remove()" />`)
+      .join("")}</span>`;
+  }
+  const count = Number(item.photoCount) || 0;
+  return count ? ` <span class="suggest-source">${count} ${count === 1 ? "photo" : "photos"}</span>` : "";
 }
 
 function carPhotoFile(group) {
@@ -3767,9 +3756,11 @@ function carPhotoFile(group) {
 }
 
 function carPhotoHtml(group) {
-  const file = carPhotoFile(group);
-  if (!file) return "";
-  const src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=900`;
+  // A checked "Photo" suggestion takes the place of the Wikimedia picture.
+  const uploaded = group.members.map((car) => car.photoUrl).find(Boolean);
+  const file = uploaded ? "" : carPhotoFile(group);
+  if (!uploaded && !file) return "";
+  const src = uploaded || `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=900`;
   return `<img class="car-photo" src="${src}" alt="" loading="lazy" onerror="this.remove()" />`;
 }
 
@@ -3844,7 +3835,8 @@ function positionSheet() {
 
 // The side-by-side board covers the table and never scrolls: it takes the table's
 // width and the height left below the controls (or the whole window when that is
-// too short), then shrinks its text until every row and column fits.
+// too short). Columns are only as wide as their contents, never wrap, and sit in
+// the middle; the text shrinks until every row and column fits.
 function positionBoard() {
   if (boardEl.hidden) return;
   const card = document.querySelector(".table-card");
@@ -3871,24 +3863,28 @@ function fitBoard() {
   const scroll = boardEl.querySelector(".board-scroll");
   const table = boardEl.querySelector(".compare-table");
   if (!scroll || !table) return;
-  const cells = [...table.querySelectorAll("th, td")];
-  const tooTall = () => table.offsetHeight > scroll.clientHeight + 1;
-  const tooWide = () => table.scrollWidth > scroll.clientWidth + 1 || cells.some((cell) => cell.scrollWidth > cell.clientWidth + 1);
-  const overflows = () => tooTall() || tooWide();
-  table.style.zoom = "";
-  boardEl.classList.remove("no-photos", "break-words");
-  let size = 0.92;
-  table.style.setProperty("--board-fs", `${size}rem`);
-  while (overflows() && size > 0.56) {
-    // Drop the photos before the text gets small.
-    if (size <= 0.78 && !boardEl.classList.contains("no-photos")) boardEl.classList.add("no-photos");
-    else size = Math.round((size - 0.02) * 100) / 100;
+  const overflows = () => table.offsetHeight > scroll.clientHeight + 1 || table.offsetWidth > scroll.clientWidth + 1;
+  const shrink = (from, to) => {
+    let size = from;
     table.style.setProperty("--board-fs", `${size}rem`);
-  }
-  // Still too wide at the smallest size: let long words break.
-  if (tooWide()) boardEl.classList.add("break-words");
+    while (overflows() && size > to) {
+      // Drop the photos before the text gets small.
+      if (size <= 0.78 && !boardEl.classList.contains("no-photos")) boardEl.classList.add("no-photos");
+      else size = Math.round((size - 0.02) * 100) / 100;
+      table.style.setProperty("--board-fs", `${size}rem`);
+    }
+  };
+  table.style.zoom = "";
+  boardEl.classList.remove("no-photos", "board-wrap");
+  shrink(0.92, 0.66);
+  // Too many cars for one line each at a readable size (a phone with five or six
+  // cars): let the columns share the width and wrap instead.
   if (overflows()) {
-    const scale = Math.min(scroll.clientHeight / table.offsetHeight, scroll.clientWidth / table.scrollWidth);
+    boardEl.classList.add("board-wrap");
+    shrink(0.86, 0.56);
+  }
+  if (overflows()) {
+    const scale = Math.min(scroll.clientHeight / table.offsetHeight, scroll.clientWidth / table.offsetWidth);
     table.style.zoom = String(Math.max(0.3, scale * 0.99));
   }
 }
@@ -3983,7 +3979,9 @@ const BOARD_ROWS = [
   ["Range", (group, focus) => boardRangeHtml(group, focus)],
   ["Economy", (group, focus) => economyBasisHtml(scopedGroup(group).members, figureHtml(scopedGroup(group), economyKey(group.fuel), scopedGroup(focus), (value) => formatEconomyValue(value, group.fuel), true))],
   ["CO₂", (group, focus) => economyBasisHtml(scopedGroup(group).members, figureHtml(scopedGroup(group), "co2", scopedGroup(focus), (value) => `${formatNumber(value)} g/km`, true))],
-  ["Size", (group) => sizeHtml(scopedGroup(group))],
+  ["Length", (group, focus) => figureHtml(scopedGroup(group), "lengthMm", scopedGroup(focus), formatLength, true)],
+  ["Width", (group, focus) => figureHtml(scopedGroup(group), "widthMm", scopedGroup(focus), formatLength, true)],
+  ["Height", (group, focus) => figureHtml(scopedGroup(group), "heightMm", scopedGroup(focus), formatLength, true)],
   ["Wheelbase", (group, focus) => figureHtml(scopedGroup(group), "wheelbaseMm", scopedGroup(focus), formatLength, true)],
   ["Boot", (group, focus) => figureHtml(scopedGroup(group), "bootL", scopedGroup(focus), formatVolume, true)],
   ["Seats", (group, focus) => figureHtml(scopedGroup(group), "seats", scopedGroup(focus), (value) => String(value), true)],
@@ -4038,7 +4036,6 @@ function renderBoard() {
     </div>
     <div class="board-scroll">
       <table class="compare-table">
-        <colgroup><col class="board-label" />${cars.map(() => "<col />").join("")}</colgroup>
         <thead><tr><th scope="col"><span class="sr-only">Detail</span></th>${heads}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
@@ -4325,35 +4322,80 @@ sheetEl.addEventListener("click", (event) => {
   closeSheet();
 });
 
+// Photos are resized in the browser (longest side 1600 px) and re-encoded as
+// JPEG before upload. That keeps them small and drops the camera's location
+// and other metadata.
+async function shrinkPhoto(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error(`${file.name || "A file"} is not a photo this browser can read`);
+  }
+  const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  for (const quality of [0.85, 0.75, 0.65, 0.5]) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (blob && blob.size <= PHOTO_BYTES) return blob;
+  }
+  throw new Error(`${file.name || "A photo"} is too large`);
+}
+
 sheetEl.addEventListener("submit", async (event) => {
   const form = event.target.closest(".suggest");
   if (!form || !state.selectedId) return;
   event.preventDefault();
   const data = new FormData(form);
   const suggestion = String(data.get("suggestion") || "").trim();
+  const files = data.getAll("photos").filter((file) => file instanceof File && file.size > 0);
   const note = form.querySelector(".suggest-note");
-  if (!suggestion) return;
-  const group = groupById(state.selectedId);
   note.hidden = false;
-  note.textContent = "Sending…";
+  if (!suggestion && !files.length) {
+    note.textContent = "Write the suggested figure, or attach a photo.";
+    return;
+  }
+  if (files.length > MAX_PHOTOS) {
+    note.textContent = `Attach at most ${MAX_PHOTOS} photos.`;
+    return;
+  }
+  const group = groupById(state.selectedId);
+  const fields = {
+    carId: state.selectedId,
+    carLabel: group ? `${group.number != null ? `#${group.number} ` : ""}${group.brand} ${group.model} ${group.variant}` : state.selectedId,
+    field: String(data.get("field") || "Something missing"),
+    suggestion,
+    source: String(data.get("source") || "").trim(),
+  };
+  note.textContent = files.length ? "Preparing the photos…" : "Sending…";
   try {
-    const response = await fetch("/api/suggestions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        carId: state.selectedId,
-        carLabel: group ? `${group.number != null ? `#${group.number} ` : ""}${group.brand} ${group.model} ${group.variant}` : state.selectedId,
-        field: String(data.get("field") || "Something missing"),
-        suggestion,
-        source: String(data.get("source") || "").trim(),
-      }),
-    });
-    if (!response.ok) throw new Error("rejected");
+    let body;
+    let headers = { "Content-Type": "application/json" };
+    if (files.length) {
+      body = new FormData();
+      for (const [key, value] of Object.entries(fields)) body.append(key, value);
+      for (const file of files) body.append("photos", await shrinkPhoto(file), "photo.jpg");
+      headers = {};
+      note.textContent = "Sending…";
+    } else {
+      body = JSON.stringify(fields);
+    }
+    const response = await fetch("/api/suggestions", { method: "POST", headers, body });
+    if (!response.ok) {
+      const reason = await response.json().catch(() => ({}));
+      throw new Error(reason.error || "rejected");
+    }
     form.reset();
-    note.textContent = "Thanks. We'll check that before it goes on the catalogue.";
+    note.textContent = files.length
+      ? "Thanks. The photos stay hidden until they have been checked."
+      : "Thanks. We'll check that before it goes on the catalogue.";
     refreshSuggestions();
-  } catch {
-    note.textContent = "The suggestion was not saved. Try again in a moment.";
+  } catch (error) {
+    const reason = error instanceof Error && error.message !== "rejected" && !/fetch|network/i.test(error.message) ? ` ${error.message}.` : "";
+    note.textContent = `The suggestion was not saved.${reason} Try again in a moment.`;
   }
 });
 
@@ -4430,7 +4472,7 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("click", (event) => {
-  const photo = event.target.closest(".car-photo");
+  const photo = event.target.closest(".car-photo, .suggest-photo");
   if (!photo) return;
   event.stopPropagation();
   openPhoto(photo.currentSrc || photo.src);
@@ -4693,6 +4735,17 @@ function applyCheckedEdit(item) {
   const cars = CARS.filter((car) => ids.includes(car.id));
   if (!cars.length) return false;
   let changed = false;
+  const images = (item.images || []).filter(Number.isInteger);
+  if (item.field === "Photo" && images.length) {
+    const photoUrl = `/api/images/${images[0]}`;
+    for (const car of cars) {
+      if (car.photoUrl !== photoUrl) {
+        car.photoUrl = photoUrl;
+        changed = true;
+      }
+    }
+    return changed;
+  }
   for (const car of cars) {
     const patch = patchForField(item.field, item.suggestion, car);
     if (!patch) continue;

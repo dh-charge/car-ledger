@@ -1,6 +1,12 @@
 import reviewHtml from "../review.html";
 
 const MAX_BODY = 8000;
+// Photos: the page shrinks them before sending, so these limits are generous.
+const MAX_PHOTOS = 3;
+const MAX_PHOTO_BYTES = 1_500_000;
+const MAX_UPLOAD = MAX_PHOTOS * MAX_PHOTO_BYTES + 20_000;
+// Every suggestion, with the ids of its photos as "3,4" (or null).
+const WITH_IMAGES = `SELECT s.*, (SELECT group_concat(i.id) FROM suggestion_images i WHERE i.suggestion_id = s.id) AS image_ids FROM suggestions s`;
 
 function json(status, payload) {
   return new Response(JSON.stringify(payload), {
@@ -24,7 +30,14 @@ function stamp() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+function imageIds(row) {
+  return String(row.image_ids || "").split(",").filter(Boolean).map(Number);
+}
+
+// Photos stay private until the suggestion is checked: before that the public
+// only learns how many were sent.
 function publicRow(row) {
+  const images = imageIds(row);
   return {
     id: row.id,
     created: row.created,
@@ -32,6 +45,8 @@ function publicRow(row) {
     suggestion: row.suggestion,
     source: row.source,
     status: row.status,
+    photoCount: images.length,
+    images: row.status === "ready" ? images : [],
   };
 }
 
@@ -42,6 +57,7 @@ function fullRow(row) {
     carLabel: row.car_label,
     reviewNote: row.review_note,
     reviewed: row.reviewed,
+    images: imageIds(row),
   };
 }
 
@@ -74,15 +90,69 @@ async function readJson(request) {
   }
 }
 
+// The image type, read from the file's first bytes rather than trusting its name.
+function sniff(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  const text = String.fromCharCode(...bytes.slice(0, 12));
+  if (text.startsWith("RIFF") && text.slice(8, 12) === "WEBP") return "image/webp";
+  return "";
+}
+
+async function readForm(request) {
+  const declared = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declared) && declared > MAX_UPLOAD) return { error: "The photos are too large" };
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return { error: "Send the suggestion as a form" };
+  }
+  const payload = {};
+  for (const key of ["carId", "carLabel", "field", "suggestion", "source"]) {
+    const value = form.get(key);
+    if (typeof value === "string") payload[key] = value;
+  }
+  const files = form.getAll("photos").filter((value) => typeof value !== "string" && value.size > 0);
+  if (files.length > MAX_PHOTOS) return { error: `Send at most ${MAX_PHOTOS} photos` };
+  const photos = [];
+  for (const file of files) {
+    if (file.size > MAX_PHOTO_BYTES) return { error: "Each photo must be under 1.5 MB" };
+    const data = await file.arrayBuffer();
+    const mime = sniff(new Uint8Array(data.slice(0, 12)));
+    if (!mime) return { error: "Photos must be JPEG, PNG or WebP" };
+    photos.push({ mime, data });
+  }
+  return { payload, photos };
+}
+
+function imageResponse(row, cache) {
+  return new Response(new Uint8Array(row.data), {
+    headers: {
+      "Content-Type": row.mime,
+      "Cache-Control": cache,
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": "inline",
+    },
+  });
+}
+
+// A photo is public only once its suggestion is checked.
+async function publicImage(env, id) {
+  const row = await env.DB.prepare(
+    `SELECT i.mime, i.data FROM suggestion_images i JOIN suggestions s ON s.id = i.suggestion_id
+     WHERE i.id = ? AND s.status = 'ready'`,
+  )
+    .bind(id)
+    .first();
+  if (!row) return json(404, { error: "Unknown photo" });
+  return imageResponse(row, "public, max-age=3600");
+}
+
 async function suggestions(request, env, url) {
   if (request.method === "GET") {
     if (url.searchParams.get("ready") === "1") {
-      const { results } = await env.DB.prepare(
-        `SELECT id, car_id, car_label, field, suggestion, status
-         FROM suggestions
-         WHERE status = 'ready'
-         ORDER BY id DESC`,
-      ).all();
+      const { results } = await env.DB.prepare(`${WITH_IMAGES} WHERE s.status = 'ready' ORDER BY s.id DESC`).all();
       return json(200, {
         suggestions: results.map((row) => ({
           id: row.id,
@@ -91,29 +161,31 @@ async function suggestions(request, env, url) {
           field: row.field,
           suggestion: row.suggestion,
           status: row.status,
+          images: imageIds(row),
         })),
       });
     }
     const carId = url.searchParams.get("car") || "";
     if (!carId) return json(400, { error: "Missing car" });
-    const { results } = await env.DB.prepare(
-      "SELECT id, created, field, suggestion, source, status FROM suggestions WHERE car_id = ? ORDER BY id DESC",
-    )
+    const { results } = await env.DB.prepare(`${WITH_IMAGES} WHERE s.car_id = ? ORDER BY s.id DESC`)
       .bind(carId)
       .all();
     return json(200, { suggestions: results.map(publicRow) });
   }
 
   if (request.method === "POST") {
-    const payload = await readJson(request);
+    const multipart = (request.headers.get("Content-Type") || "").startsWith("multipart/form-data");
+    const read = multipart ? await readForm(request) : { payload: await readJson(request), photos: [] };
+    if (read.error) return json(400, { error: read.error });
+    const { payload, photos } = read;
     if (!payload) return json(400, { error: "Send a JSON suggestion" });
     const carId = clean(payload.carId, 180);
     const label = clean(payload.carLabel, 180);
     const field = clean(payload.field, 40);
     const suggestion = clean(payload.suggestion, 240);
     const source = clean(payload.source, 240);
-    if (!carId || !label || !field || !suggestion) {
-      return json(400, { error: "A car, detail, and suggested figure are required" });
+    if (!carId || !label || !field || (!suggestion && !photos.length)) {
+      return json(400, { error: "A car, detail, and suggested figure or photo are required" });
     }
     const created = stamp();
     const inserted = await env.DB.prepare(
@@ -123,11 +195,17 @@ async function suggestions(request, env, url) {
     )
       .bind(created, carId, label, field, suggestion, source)
       .run();
-    const saved = await env.DB.prepare(
-      "SELECT id, created, field, suggestion, source, status FROM suggestions WHERE id = ?",
-    )
-      .bind(inserted.meta.last_row_id)
-      .first();
+    const id = inserted.meta.last_row_id;
+    if (photos.length) {
+      await env.DB.batch(
+        photos.map((photo) =>
+          env.DB.prepare(
+            "INSERT INTO suggestion_images (suggestion_id, created, mime, bytes, data) VALUES (?, ?, ?, ?, ?)",
+          ).bind(id, created, photo.mime, photo.data.byteLength, photo.data),
+        ),
+      );
+    }
+    const saved = await env.DB.prepare(`${WITH_IMAGES} WHERE s.id = ?`).bind(id).first();
     return json(201, publicRow(saved));
   }
 
@@ -139,8 +217,14 @@ async function review(request, env, url) {
     return json(401, { error: "Review key required" });
   }
   if (request.method === "GET" && url.pathname === "/api/review") {
-    const { results } = await env.DB.prepare("SELECT * FROM suggestions ORDER BY id DESC").all();
+    const { results } = await env.DB.prepare(`${WITH_IMAGES} ORDER BY s.id DESC`).all();
     return json(200, { suggestions: results.map(fullRow) });
+  }
+  const photo = url.pathname.match(/^\/api\/review\/images\/(\d+)$/);
+  if (request.method === "GET" && photo) {
+    const row = await env.DB.prepare("SELECT mime, data FROM suggestion_images WHERE id = ?").bind(Number(photo[1])).first();
+    if (!row) return json(404, { error: "Unknown photo" });
+    return imageResponse(row, "private, no-store");
   }
   const match = url.pathname.match(/^\/api\/review\/(\d+)$/);
   if (request.method === "POST" && match) {
@@ -159,7 +243,7 @@ async function review(request, env, url) {
     )
       .bind(payload.status, note, reviewed, id)
       .run();
-    const saved = await env.DB.prepare("SELECT * FROM suggestions WHERE id = ?").bind(id).first();
+    const saved = await env.DB.prepare(`${WITH_IMAGES} WHERE s.id = ?`).bind(id).first();
     return json(200, fullRow(saved));
   }
   return json(404, { error: "Unknown suggestion" });
@@ -182,6 +266,8 @@ export default {
     try {
       if (url.pathname === "/review" || url.pathname === "/review/") return reviewPage(request);
       if (url.pathname === "/api/suggestions") return suggestions(request, env, url);
+      const image = url.pathname.match(/^\/api\/images\/(\d+)$/);
+      if (image && request.method === "GET") return publicImage(env, Number(image[1]));
       if (url.pathname === "/api/review" || url.pathname.startsWith("/api/review/")) {
         return review(request, env, url);
       }

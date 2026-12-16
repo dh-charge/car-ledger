@@ -471,6 +471,8 @@ tr:focus-visible {
   margin: 0;
   display: flex;
   flex-direction: column;
+  width: max-content;
+  box-sizing: border-box;
 }
 
 .sheet {
@@ -1268,7 +1270,9 @@ dl {
 .compare-table thead th { padding-left: 0.9em; padding-right: 0.9em; }
 .board-wrap .compare-table { width: 100%; table-layout: fixed; }
 .board-wrap .compare-table th,
-.board-wrap .compare-table td { white-space: normal; overflow-wrap: anywhere; padding-left: 0.4em; padding-right: 0.4em; }
+.board-wrap .compare-table td { white-space: normal; padding-left: 0.4em; padding-right: 0.4em; }
+.board-break .compare-table th,
+.board-break .compare-table td { overflow-wrap: anywhere; }
 .board-wrap .compare-table .body-pick,
 .board-wrap .compare-table .focus-btn { white-space: normal; }
 .board-wrap .compare-table .split-line { white-space: normal; }
@@ -1478,3 +1482,11 @@ tbody tr.is-child td.variant { text-align: left; }
   user-select: all;
   cursor: text;
 }
+
+.photo-credit {
+  max-width: 60ch;
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.photo-credit a { color: inherit; }

@@ -3668,4 +3668,5 @@ const CAR_NUMBERS = {
   "wiki-volvo-xc60-xc60-t6-awd-285": 13664,
   "wiki-volvo-xc60-xc60-t6-awd-304": 13665,
   "wiki-volvo-xc60-xc60-t6-awd-r-design-329": 13666,
+  "volkswagen-golf-mk2-gti-16v-139-5dr": 13667,
 };

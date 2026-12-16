@@ -59,13 +59,16 @@
       .card button.mark-no { background: #b42318; color: #fff; border-color: #b42318; }
       .empty-note, .checked-result { color: var(--muted); }
       .decision-note { margin: 0 0 0.7rem; }
+      .card-photos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.7rem; }
+      .card-photos a { display: block; }
+      .card-photos img { width: 9rem; height: 6.5rem; object-fit: cover; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.15); background: #eee; }
     </style>
   </head>
   <body>
     <main class="review">
       <p class="sheet-kicker">Car Ledger</p>
       <h1>Review edits</h1>
-      <p class="review-lead">Requests wait under Waiting. Press Checked on a model request and it appears on the catalogue by name, with blank figures. Press Checked on a correction and that figure replaces the published one after a refresh. Rejected notes stay off the catalogue.</p>
+      <p class="review-lead">Requests wait under Waiting. Press Checked on a model request and it appears on the catalogue by name, with blank figures. Press Checked on a correction and that figure replaces the published one after a refresh. Photos stay private until their suggestion is checked, and a checked Photo suggestion becomes that car's picture. Rejected notes and photos stay off the catalogue.</p>
       <form class="review-key" id="key-form">
         <label>Review key<input id="review-key" type="password" autocomplete="current-password" required /></label>
         <button type="submit">Open queue</button>
@@ -120,9 +123,29 @@
       function outcome(item) {
         if (item.status === "rejected") return "Rejected. It stays off the catalogue.";
         if (item.carId === "request" || item.field === "Request a model") return "Checked. Refresh the catalogue. A new model is added by name, with blank figures. A model already listed keeps its published figures.";
+        if (item.field === "Photo") return "Checked. The photo is now public and shown as this car's picture.";
         return "Checked. Refresh the catalogue. The suggested figure replaces the published one.";
       }
 
+      // Photos need the review key, so they are fetched here and shown from memory.
+      const photoUrls = new Map();
+      async function photoUrl(id) {
+        if (photoUrls.has(id)) return photoUrls.get(id);
+        const response = await fetch(`/api/review/images/${id}`, {
+          headers: { "X-Review-Key": sessionStorage.getItem("car-ledger-review-key") || "" },
+        });
+        if (!response.ok) return "";
+        const url = URL.createObjectURL(await response.blob());
+        photoUrls.set(id, url);
+        return url;
+      }
+      async function showPhotos() {
+        for (const img of queue.querySelectorAll("[data-photo-img]")) {
+          const url = await photoUrl(Number(img.dataset.photoImg));
+          if (url) img.src = url;
+          else img.alt = "Photo could not be loaded";
+        }
+      }
       function draw() {
         const shown = items.filter((item) => item.status === status);
         const banner = notice ? `<p class="decision-note">${escapeHtml(notice)}</p>` : "";
@@ -136,6 +159,7 @@
               <h2>${escapeHtml(item.carLabel)}</h2>
               <p><strong>${escapeHtml(item.field)}</strong> ${escapeHtml(item.suggestion)}</p>
               <p class="muted">${item.source ? escapeHtml(item.source) : "No source given"} · ${escapeHtml(item.created)}</p>
+              ${(item.images || []).length ? `<div class="card-photos">${item.images.map((id) => `<a href="#" data-photo="${Number(id)}" title="Open full size"><img alt="Photo ${Number(id)}" data-photo-img="${Number(id)}" /></a>`).join("")}</div>` : ""}
               ${item.reviewNote ? `<p class="muted">Note: ${escapeHtml(item.reviewNote)}</p>` : ""}
               ${
                 item.status === "pending"
@@ -149,6 +173,7 @@
             </article>`,
           )
           .join("");
+        showPhotos();
       }
 
       document.querySelector("#key-form").addEventListener("submit", loadQueue);
@@ -161,6 +186,13 @@
         draw();
       });
       queue.addEventListener("click", async (event) => {
+        const link = event.target.closest("[data-photo]");
+        if (link) {
+          event.preventDefault();
+          const url = await photoUrl(Number(link.dataset.photo));
+          if (url) window.open(url, "_blank", "noopener");
+          return;
+        }
         const button = event.target.closest("[data-decision]");
         if (!button) return;
         const card = button.closest(".card");
@@ -184,6 +216,8 @@
         status = saved.status || button.dataset.decision;
         notice = saved.status === "rejected"
           ? `${saved.carLabel} was rejected and stays off the catalogue.`
+          : saved.field === "Photo"
+            ? `${saved.carLabel} is checked. Refresh the catalogue. The photo is now public and shown as this car's picture.`
           : saved.carId === "request"
             ? `${saved.carLabel} is checked. Refresh the catalogue. A new model is added by name, with blank figures. A model already listed keeps its published figures.`
             : `${saved.carLabel} is checked. Refresh the catalogue. The suggested figure replaces the published one.`;

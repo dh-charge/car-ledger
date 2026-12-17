@@ -2868,7 +2868,7 @@ function boardRangeHtml(group, focus) {
   if (!focusValues.length) return text;
   const mine = [...new Set(detail.members.map(rangeKmValue).filter((value) => value != null))].sort((a, b) => a - b);
   const base = focusValues.length === 1 ? focusValues[0] : Math.max(...focusValues);
-  return `${text}${comparedDelta(group, mine, base, focus, false)}`;
+  return `${text}${comparedDelta(group, mine, base, focus, "rangeKm")}`;
 }
 
 function filterLabel(car, key) {
@@ -2942,15 +2942,9 @@ function sortValue(group, key) {
     return state.sortDir === "asc" ? Math.min(...values) : Math.max(...values);
   }
   if (key === "economy") {
+    // Consumption (L/100 km, kWh/100 km), so lower is better in every unit.
     const values = group.members
-      .map((car) => {
-        const raw = car[economyKey(car.fuel)];
-        if (raw == null) return null;
-        if (car.fuel === "Electric") return state.units.economy === "l100" ? raw : (100 / raw) * 0.621371;
-        if (state.units.economy === "mpguk") return 282.481 / raw;
-        if (state.units.economy === "mpgus") return 235.215 / raw;
-        return raw;
-      })
+      .map((car) => car[economyKey(car.fuel)])
       .filter((value) => value != null);
     if (!values.length) return null;
     return state.sortDir === "asc" ? Math.min(...values) : Math.max(...values);
@@ -3000,18 +2994,31 @@ function scoreMarkup(value, key) {
   return `<span class="score" title="Rank ${rank}. 1 is the ${sense} ${name} among every listed variant.">${rank}</span>`;
 }
 
-function deltaMarkup(value, base, focus, invert) {
+// Figures where a lower number is better. Their percentages are flipped, so a
+// positive (green) percentage always means better than the focus car: quicker,
+// or using less fuel or energy, or emitting less CO₂.
+const LOWER_IS_BETTER = new Set(["zeroToHundred", "economyL100", "energyKwh100", "co2"]);
+// Tooltip wording for a positive and a negative percentage. Economy is worded
+// so it reads right in L/100 km and in mpg.
+const DELTA_WORDS = {
+  zeroToHundred: ["quicker than", "slower than"],
+  economyL100: ["more economical than", "less economical than"],
+  energyKwh100: ["more efficient than", "less efficient than"],
+  co2: ["less CO₂ than", "more CO₂ than"],
+};
+
+function deltaMarkup(value, base, focus, key = "") {
   let pct = percentDelta(value, base);
   if (pct == null || !focus) return "";
+  const invert = LOWER_IS_BETTER.has(key);
   if (invert) pct = -pct;
   const rounded = Math.round(pct * 10) / 10;
   const abs = Math.abs(rounded);
   const digits = Number.isInteger(abs) ? 0 : 1;
   const shown = rounded === 0 ? "(0%)" : `(${rounded > 0 ? "+" : "−"}${formatNumber(abs, digits)}%)`;
   const tone = rounded > 0 ? " is-up" : rounded < 0 ? " is-down" : "";
-  const dir = invert
-    ? rounded > 0 ? "quicker than" : rounded < 0 ? "slower than" : "the same as"
-    : rounded > 0 ? "more than" : rounded < 0 ? "less than" : "the same as";
+  const words = DELTA_WORDS[key] || ["more than", "less than"];
+  const dir = rounded > 0 ? words[0] : rounded < 0 ? words[1] : "the same as";
   const title = `${formatNumber(abs, 1)}% ${dir} the focus ${focus.variant}`;
   return `<span class="delta${tone}" title="${escapeHtml(title)}">${shown}</span>`;
 }
@@ -3206,7 +3213,10 @@ function placeBrandBox() {
 function sortChoices(key) {
   if (key === "years") return [["desc", "Newest"], ["asc", "Oldest"]];
   if (key === "zeroToHundred") return [["asc", "Quickest"], ["desc", "Slowest"]];
-  if (key === "powerPs" || key === "torqueNm" || key === "topSpeedKmh" || key === "doors" || key === "tankL" || key === "batteryKwh" || key === "rangeKm" || key === "economy") return [["desc", "Highest"], ["asc", "Lowest"]];
+  // Economy sorts by consumption whatever the units, so the most efficient
+  // (lowest L/100 km or kWh/100 km, highest mpg) comes first.
+  if (key === "economy") return [["asc", "Most efficient"], ["desc", "Least efficient"]];
+  if (key === "powerPs" || key === "torqueNm" || key === "topSpeedKmh" || key === "doors" || key === "tankL" || key === "batteryKwh" || key === "rangeKm") return [["desc", "Highest"], ["asc", "Lowest"]];
   return [["asc", "A–Z"], ["desc", "Z–A"]];
 }
 
@@ -3287,9 +3297,9 @@ function presentNumbers(group, key) {
   return [...new Set(group.members.map((car) => car[key]).filter((value) => value != null && value !== ""))].sort((a, b) => a - b);
 }
 
-function comparedDelta(group, values, base, focus, invert) {
+function comparedDelta(group, values, base, focus, key) {
   if (!focus || !inComparison(group, focus) || base == null) return "";
-  const marks = values.map((value) => deltaMarkup(value, base, focus, invert)).filter(Boolean);
+  const marks = values.map((value) => deltaMarkup(value, base, focus, key)).filter(Boolean);
   return marks.length ? ` ${marks.join('<span class="body-sep"> · </span>')}` : "";
 }
 
@@ -3301,7 +3311,7 @@ function rangeHtml(group, key, digits, unit, convert = (value) => value, focus =
   const low = formatNumber(shown[0], digits);
   const high = formatNumber(shown[shown.length - 1], digits);
   const text = unique.length === 1 ? `${low} ${unit}` : `${low}–${high} ${unit}`;
-  const delta = comparedDelta(group, unique, focus ? focusNumber(focus, key) : null, focus, key === "zeroToHundred");
+  const delta = comparedDelta(group, unique, focus ? focusNumber(focus, key) : null, focus, key);
   return `${text}${scoreMarkup(best, key)}${delta}`;
 }
 
@@ -3309,17 +3319,16 @@ function figureHtml(group, key, focus, format, withDelta) {
   if (!group) return "N/A";
   const found = consensus(group, key);
   const active = withDelta && focus && inComparison(group, focus);
-  const invert = key === "zeroToHundred";
   if (found.kind === "empty") return "N/A";
   if (found.kind === "shared" || found.kind === "partial") {
     const sample = found.kind === "partial" ? found.items[0] : group.members[0];
-    const delta = active ? deltaMarkup(found.value, focusNumber(focus, key, sample), focus, invert) : "";
+    const delta = active ? deltaMarkup(found.value, focusNumber(focus, key, sample), focus, key) : "";
     const who = found.kind === "partial" ? ` ${axisParts(found.items, group.members)}` : "";
     return `${format(found.value)}${scoreMarkup(found.value, key)}${who}${delta}`;
   }
   return `<span class="split-figs">${valueClusters(found.items, key)
     .map((items) => {
-      const delta = active ? deltaMarkup(items[0][key], focusNumber(focus, key, items[0]), focus, invert) : "";
+      const delta = active ? deltaMarkup(items[0][key], focusNumber(focus, key, items[0]), focus, key) : "";
       const who = axisParts(items, group.members);
       return `<span class="split-line">${who ? `${who} ` : ""}${format(items[0][key])}${scoreMarkup(items[0][key], key)}${delta}</span>`;
     })

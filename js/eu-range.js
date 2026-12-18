@@ -1,8 +1,9 @@
 /*
  * Current European models, added December 2026 from the makers' own technical
  * data sheets: Toyota and Lexus UK media specification tables
- * (media.toyota.co.uk, media.lexus.co.uk) and Škoda Storyboard technical data
- * (skoda-storyboard.com).
+ * (media.toyota.co.uk, media.lexus.co.uk), Škoda Storyboard technical data
+ * (skoda-storyboard.com), the Kia UK specification pages (kia.com/uk) and the
+ * Volkswagen newsroom press kits (volkswagen-newsroom.com).
  *
  * UK sheets publish mph, 0–62 mph and UK mpg, so top speed, range and economy
  * are metric conversions, and 0–62 mph is stored as the 0–100 km/h time
@@ -194,4 +195,66 @@
   car({ ...rx, variant: "RX 350h", engine: "A25A-FXS 2.5 hybrid", layout: "Inline-4 + electric motors", displacementCc: 2487, fuel: "Hybrid", transmission: "e-CVT", powerKw: 184, powerPs: 250, zeroToHundred: 7.9, topSpeedKmh: kmh(124), economyL100: mpgUk(44.8), co2: 143, tankL: 65, weightKg: 1965, id: "lexus-rx-al30-350h" });
   car({ ...rx, variant: "RX 450h+", engine: "A25A-FXS 2.5 plug-in hybrid", layout: "Inline-4 + electric motors", displacementCc: 2487, fuel: "Plug-in hybrid", transmission: "e-CVT", powerKw: 227, powerPs: 309, zeroToHundred: 6.5, topSpeedKmh: kmh(124), batteryKwh: 18.1, co2: 25, tankL: 55, weightKg: 2110, id: "lexus-rx-al30-450h-plus" });
   car({ ...rx, variant: "RX 500h F Sport", engine: "T24A-FTS 2.4 turbo hybrid", layout: "Inline-4 turbo + electric motors", displacementCc: 2393, fuel: "Hybrid", transmission: "6-speed automatic", powerKw: 273, powerPs: 371, torqueNm: 551, zeroToHundred: 6.2, topSpeedKmh: kmh(130), economyL100: mpgUk(35.3), co2: 182, tankL: 65, weightKg: 2100, id: "lexus-rx-al30-500h" });
+
+  // ---------------------------------------------------------------------- Kia
+  // Kia UK specification pages (kia.com/uk), December 2026. Consumption and
+  // range are the combined WLTP figures for the entry trim of each version,
+  // on the wheels named; kerb weight is the lowest published figure. A cell
+  // the page leaves blank, marks TBC or gives in a way that does not line up
+  // with its columns is left blank here.
+  const kiaEv = { brand: "Kia", fuel: "Electric", transmission: "1-speed gearbox", rangeBasis: "WLTP", body: "SUV" };
+
+  // EV2: the First Edition has the 42.2 kWh battery on 18-inch wheels, the
+  // Air the 61.0 kWh battery on 16-inch wheels. Kia gives these in km too.
+  const ev2 = { ...kiaEv, model: "EV2", generation: "Mk1", years: "2026–", drivetrain: "FWD", engine: "Front motor", layout: "Single motor",
+    torqueNm: 250, topSpeedKmh: kmh(100), lengthMm: 4060, widthMm: 1800, heightMm: 1575, wheelbaseMm: 2565, bootL: 362 };
+  car({ ...ev2, variant: "42.2 kWh", powerKw: 108, zeroToHundred: 8.7, batteryKwh: 42.2, rangeKm: km(195), energyKwh100: 15.2, weightKg: 1620, id: "kia-ev2-42" });
+  car({ ...ev2, variant: "61.0 kWh", powerKw: 100, zeroToHundred: 9.5, batteryKwh: 61, rangeKm: 444, energyKwh100: 15.2, weightKg: 1630, id: "kia-ev2-61" });
+
+  // EV3 on 17-inch wheels (Air) and the GT on 20-inch wheels. The page gives
+  // one consumption figure across both front-drive batteries, stored only for
+  // the 58.3 kWh car.
+  const ev3 = { ...kiaEv, model: "EV3", generation: "Mk1", years: "2024–", topSpeedKmh: kmh(105), widthMm: 1850 };
+  car({ ...ev3, variant: "58.3 kWh", engine: "Front motor", layout: "Single motor", drivetrain: "FWD", powerKw: 150, powerPs: 204, torqueNm: 283, zeroToHundred: 7.5, batteryKwh: 58.3, rangeKm: km(270), energyKwh100: miPerKwh(4.1), weightKg: 1800, lengthMm: 4300, heightMm: 1560, bootL: 460, id: "kia-ev3-58" });
+  car({ ...ev3, variant: "81.4 kWh", engine: "Front motor", layout: "Single motor", drivetrain: "FWD", powerKw: 150, powerPs: 204, torqueNm: 283, zeroToHundred: 7.7, batteryKwh: 81.4, rangeKm: km(375), weightKg: 1885, lengthMm: 4300, heightMm: 1560, bootL: 460, id: "kia-ev3-81" });
+  car({ ...ev3, variant: "GT", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", powerKw: 215, torqueNm: 468, zeroToHundred: 5.7, batteryKwh: 81.4, rangeKm: km(334), energyKwh100: miPerKwh(3.7), weightKg: 2010, lengthMm: 4310, heightMm: 1575, bootL: 413, id: "kia-ev3-gt" });
+
+  // EV4 hatchback on 17-inch wheels (Air). The GT's range is TBC and its
+  // published width does not fit the other versions, so both are blank.
+  const ev4 = { ...kiaEv, model: "EV4", generation: "Mk1", years: "2025–", body: "Hatchback", topSpeedKmh: kmh(105) };
+  car({ ...ev4, variant: "58.3 kWh", engine: "Front motor", layout: "Single motor", drivetrain: "FWD", powerKw: 150, powerPs: 204, torqueNm: 283, zeroToHundred: 7.5, batteryKwh: 58.3, rangeKm: km(273), energyKwh100: miPerKwh(4.2), weightKg: 1811, lengthMm: 4430, widthMm: 1860, heightMm: 1485, bootL: 435, id: "kia-ev4-58" });
+  car({ ...ev4, variant: "81.4 kWh", engine: "Front motor", layout: "Single motor", drivetrain: "FWD", powerKw: 150, powerPs: 204, torqueNm: 283, zeroToHundred: 7.7, batteryKwh: 81.4, rangeKm: km(388), energyKwh100: miPerKwh(4.2), weightKg: 1902, lengthMm: 4430, widthMm: 1860, heightMm: 1485, bootL: 435, id: "kia-ev4-81" });
+  car({ ...ev4, variant: "GT", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", powerKw: 215, torqueNm: 468, zeroToHundred: 5.6, batteryKwh: 81.4, weightKg: 2060, lengthMm: 4450, heightMm: 1495, id: "kia-ev4-gt" });
+
+  // EV5 with the 81.4 kWh battery: the Air on 18-inch wheels, the AWD on
+  // 19-inch wheels (GT-Line) and the GT on 20-inch wheels. Size is the Air's.
+  const ev5 = { ...kiaEv, model: "EV5", generation: "Mk1", years: "2025–", batteryKwh: 81.4, bootL: 566 };
+  car({ ...ev5, variant: "81.4 kWh FWD", engine: "Front motor", layout: "Single motor", drivetrain: "FWD", powerKw: 160, torqueNm: 295, zeroToHundred: 8.4, topSpeedKmh: kmh(102), rangeKm: km(329), energyKwh100: miPerKwh(3.6), weightKg: 2069, lengthMm: 4610, widthMm: 1875, heightMm: 1675, wheelbaseMm: 2750, id: "kia-ev5-fwd" });
+  car({ ...ev5, variant: "81.4 kWh AWD", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", powerKw: 195, torqueNm: 385, zeroToHundred: 7.3, topSpeedKmh: kmh(111), rangeKm: km(305), energyKwh100: miPerKwh(3.4), weightKg: 2175, id: "kia-ev5-awd" });
+  car({ ...ev5, variant: "GT", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", powerKw: 225, torqueNm: 480, zeroToHundred: 6.2, topSpeedKmh: kmh(111), rangeKm: km(295), energyKwh100: miPerKwh(3.3), weightKg: 2205, id: "kia-ev5-gt" });
+
+  // EV9 with the 99.8 kWh battery: rear drive on 19-inch wheels (Air), all
+  // drive on 20-inch wheels (GT-Line). The boot is behind the third row; the
+  // page gives no exterior dimensions.
+  const ev9 = { ...kiaEv, model: "EV9", generation: "Mk1", years: "2023–", seats: 7, batteryKwh: 99.8, bootL: 333 };
+  car({ ...ev9, variant: "99.8 kWh RWD", engine: "Rear motor", layout: "Single motor", drivetrain: "RWD", powerKw: 150, powerPs: 203, torqueNm: 350, zeroToHundred: 9.4, topSpeedKmh: kmh(114), rangeKm: km(349), energyKwh100: miPerKwh(3.1), weightKg: 2492, id: "kia-ev9-rwd" });
+  car({ ...ev9, variant: "99.8 kWh AWD", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", powerKw: 283, powerPs: 384, torqueNm: 700, zeroToHundred: 5.3, topSpeedKmh: kmh(124), rangeKm: km(316), energyKwh100: miPerKwh(2.8), weightKg: 2648, id: "kia-ev9-awd" });
+
+  // Stonic 1.0 T-GDi on 16-inch wheels (Pure).
+  const stonic = { brand: "Kia", model: "Stonic", generation: "Mk1", phase: "LCI", years: "2024–", body: "SUV", fuel: "Petrol", drivetrain: "FWD",
+    variant: "1.0 T-GDi 100", engine: "1.0 T-GDi", layout: "Inline-3 turbo", displacementCc: 998, cylinders: 3, powerKw: 74, powerPs: 100, torqueNm: 172,
+    topSpeedKmh: kmh(111), economyBasis: "WLTP combined", tankL: 45, lengthMm: 4165, widthMm: 1760, heightMm: 1485, wheelbaseMm: 2580, bootL: 352 };
+  car({ ...stonic, transmission: "6-speed manual", zeroToHundred: 11.0, economyL100: 5.7, co2: 128, weightKg: 1205, id: "kia-stonic-lci-10-mt" });
+  car({ ...stonic, transmission: "7-speed DCT", zeroToHundred: 12.1, economyL100: 5.6, co2: 127, weightKg: 1240, id: "kia-stonic-lci-10-dct" });
+
+  // --------------------------------------------------------------- Volkswagen
+  // Volkswagen ID.7 world premiere press kit, April 2023: the launch ID.7 Pro.
+  // Consumption is the better end of the WLTP range (16.3–14.1 kWh/100 km);
+  // the kit gives no kerb weight.
+  car({
+    brand: "Volkswagen", model: "ID.7", generation: "Mk1", years: "2023–", body: "Liftback", fuel: "Electric",
+    variant: "Pro 77 kWh", engine: "Rear motor", layout: "Single motor", drivetrain: "RWD", transmission: "1-speed gearbox",
+    powerKw: 210, powerPs: 286, torqueNm: 545, zeroToHundred: 6.5, topSpeedKmh: 180, batteryKwh: 77, rangeKm: 621, rangeBasis: "WLTP",
+    energyKwh100: 14.1, lengthMm: 4961, widthMm: 1862, heightMm: 1536, wheelbaseMm: 2971, bootL: 532, id: "vw-id7-pro-77",
+  });
 })();

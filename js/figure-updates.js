@@ -19,4 +19,25 @@ const FIGURE_UPDATES = {
   // Consumption was published only as a range, so it stays blank.
   "335d-xdrive-pre-lci-8-speed-automatic-xdrive-gran-turismo": { zeroToHundred: 4.9, topSpeedKmh: 250 },
   "335d-xdrive-lci-8-speed-automatic-xdrive-gran-turismo": { topSpeedKmh: 250 },
+
+  // RAM 1500 TRX: 2021 Ram 1500 TRX specifications (Stellantis North America).
+  "ram-trx": { seats: 5, weightKg: 2880, lengthMm: 5916, widthMm: 2235, heightMm: 2055, wheelbaseMm: 3686, tankL: 125 },
+  // Challenger R/T Scat Pack (392): 2023 Dodge Challenger / Challenger SRT specifications.
+  // EPA combined 17 mpg (manual) and 18 mpg (automatic); width without mirrors.
+  "dodge-challenger-392-6mt": {
+    seats: 5, weightKg: 1915, economyL100: 13.8, co2: 325, economyBasis: "EPA combined, 2023 model year",
+    lengthMm: 5027, widthMm: 1923, heightMm: 1465, wheelbaseMm: 2946, tankL: 70, bootL: 459,
+  },
+  "dodge-challenger-392-8at": {
+    seats: 5, weightKg: 1918, economyL100: 13.1, co2: 307, economyBasis: "EPA combined, 2023 model year",
+    lengthMm: 5027, widthMm: 1923, heightMm: 1465, wheelbaseMm: 2946, tankL: 70, bootL: 459,
+  },
+  // Mustang S650: 2025 Ford Mustang technical specs (fromtheroad.ford.com). Fastback
+  // sizes, width without mirrors. Only the EcoBoost row has one gearbox, so only it gets a weight.
+  "us-ford-mustang-s650-23ecoboosti4-319-rwd10speedautomatic": {
+    body: "Coupe", seats: 4, displacementCc: 2300, weightKg: 1627, lengthMm: 4811, widthMm: 1915, heightMm: 1397, wheelbaseMm: 2718, bootL: 377,
+  },
+  "us-ford-mustang-s650-50gtv8-487": { body: "Coupe", seats: 4, displacementCc: 5038, lengthMm: 4811, widthMm: 1915, heightMm: 1397, wheelbaseMm: 2718, bootL: 377 },
+  "us-ford-mustang-s650-50gtwithactiveexhaustv8-493": { body: "Coupe", seats: 4, displacementCc: 5038, lengthMm: 4811, widthMm: 1915, heightMm: 1397, wheelbaseMm: 2718, bootL: 377 },
+  "us-ford-mustang-s650-50darkhorsev8-507": { body: "Coupe", seats: 4, displacementCc: 5038, lengthMm: 4818, widthMm: 1918, heightMm: 1402, wheelbaseMm: 2718, bootL: 377 },
 };

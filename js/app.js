@@ -66,6 +66,8 @@ const state = {
   detailBody: {},
   detailGear: {},
   openRows: {},
+  openGens: {},
+  groupBy: localStorage.getItem("car-ledger-group") === "variant" ? "variant" : "generation",
   columnFilters: {},
   openFilter: null,
   filterQuery: "",
@@ -2692,10 +2694,72 @@ function memberSort(a, b) {
     || (a.years || "").localeCompare(b.years || "");
 }
 
+// "320i xDrive", "A4 quattro" and "C 300 4MATIC" share a row with their two-wheel-drive
+// versions when the engine and figures match, as gearboxes and body styles already do.
+const DRIVE_WORDS = /\s+(?:SH-AWD|i-AWD|xDrive|sDrive|quattro|4MATIC\+?|4Matic|4MOTION|4Motion|ALL4|AWD|4WD|RWD|FWD|2WD|4x4|Q4|E-Four|AWC)(?=\s|$)/gi;
+
+function variantBase(name) {
+  return String(name || "").replace(DRIVE_WORDS, "").replace(/\s+/g, " ").trim() || String(name || "");
+}
+
+function variantKey(car) {
+  return [car.brand, car.model, variantBase(car.variant), car.fuel, car.engine, car.powerKw, car.powerPs, car.torqueNm, car.market].join("|");
+}
+
+function genNode(car) {
+  return [car.brand, car.model, car.market, car.generation].join("|");
+}
+
+// Codes that are one generation in different bodies (F30 saloon, F31 Touring,
+// F34 Gran Turismo) form a family: they share variants and were built side by
+// side. Successive generations (F32 and G22) can share an engine name too, but
+// barely overlap in years, so they stay apart.
+function genFamilies() {
+  const span = new Map();
+  for (const car of CARS) {
+    const node = genNode(car);
+    const start = yearEdge(car.years, "start");
+    const rawEnd = yearEdge(car.years, "end");
+    if (start == null) continue;
+    const end = rawEnd === 9999 ? new Date().getFullYear() : rawEnd;
+    const seen = span.get(node);
+    span.set(node, seen ? [Math.min(seen[0], start), Math.max(seen[1], end)] : [start, end]);
+  }
+  const parent = new Map();
+  const find = (node) => {
+    if (!parent.has(node)) parent.set(node, node);
+    while (parent.get(node) !== node) {
+      parent.set(node, parent.get(parent.get(node)));
+      node = parent.get(node);
+    }
+    return node;
+  };
+  const shared = new Map();
+  for (const car of CARS) {
+    const key = variantKey(car);
+    if (!shared.has(key)) shared.set(key, new Set());
+    shared.get(key).add(genNode(car));
+  }
+  for (const nodes of shared.values()) {
+    const list = [...nodes];
+    for (let i = 1; i < list.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = span.get(list[i]);
+        const b = span.get(list[j]);
+        if (a && b && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) >= 2) parent.set(find(list[i]), find(list[j]));
+      }
+    }
+  }
+  const family = new Map();
+  for (const car of CARS) family.set(car, find(genNode(car)));
+  return family;
+}
+
 function rebuildGroups() {
   const buckets = new Map();
+  const family = genFamilies();
   for (const car of CARS) {
-    const key = [car.brand, car.model, car.variant, car.drivetrain, car.fuel, car.engine, car.powerKw, car.powerPs, car.torqueNm, car.market].join("|");
+    const key = `${variantKey(car)}|${family.get(car)}`;
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(car);
   }
@@ -2708,16 +2772,59 @@ function rebuildGroups() {
     // A variant's ID is the lowest number among its rows, so adding a body style
     // or gearbox to a variant later does not change the number people quote.
     const number = numbered.length ? Math.min(...numbered) : null;
-    return { ...primary, id: members.map((car) => car.id).join("~"), number, members };
+    const names = new Set(members.map((car) => car.variant));
+    const variant = names.size === 1 ? primary.variant : variantBase(primary.variant);
+    return { ...primary, variant, family: family.get(primary), id: members.map((car) => car.id).join("~"), number, members };
   });
+}
+
+// Generation view: variants are gathered under the generation of their main row
+// (the saloon where there is one), so the F30 3 Series is one row that opens into
+// its variants, Touring (F31) and Gran Turismo (F34) bodies included.
+function genKey(group) {
+  return `gen|${group.family || genNode(group)}`;
+}
+
+function buildEntries(groups) {
+  if (state.groupBy !== "generation" || state.onlyCompared || searchedNumber() != null) return groups;
+  const gens = new Map();
+  const order = [];
+  for (const group of groups) {
+    const key = genKey(group);
+    if (!gens.has(key)) {
+      const entry = { isGen: true, id: key, groups: [] };
+      gens.set(key, entry);
+      order.push(entry);
+    }
+    gens.get(key).groups.push(group);
+  }
+  const entries = order.map((entry) => (entry.groups.length === 1 ? entry.groups[0] : entry));
+  const genCount = entries.filter((entry) => entry.isGen).length;
+  for (const entry of entries) {
+    if (!entry.isGen) continue;
+    entry.members = entry.groups.flatMap((group) => group.members);
+    entry.brand = entry.groups[0].brand;
+    entry.model = entry.groups[0].model;
+    entry.market = entry.groups[0].market;
+    // With only one or two generations on screen (a search for "F30" or "Golf
+    // Mk7"), they open by themselves; otherwise they start closed.
+    entry.open = state.openGens[entry.id] ?? genCount <= 2;
+  }
+  return entries;
+}
+
+function memberNumbers(group) {
+  return group.members.map((car) => car.number).filter((value) => value != null);
 }
 
 function groupById(id) {
   return GROUPS.find((group) => group.id === id) || null;
 }
 
+// A row merged from several (a gearbox, body or drive version) still answers to
+// the numbers its parts had, so an ID someone quoted keeps working.
 function groupByNumber(number) {
-  return GROUPS.find((group) => group.number === number) || null;
+  return GROUPS.find((group) => group.number === number) || GROUPS.find((group) => memberNumbers(group).includes(number)) || null;
 }
 
 // "#13169", "13169" or "id 13169" in the search box finds that variant by its ID.
@@ -3074,7 +3181,7 @@ function textMatches(haystack) {
 function matchesSearch(group) {
   if (state.brand !== "all" && group.brand !== state.brand) return false;
   const number = searchedNumber();
-  if (number != null) return group.number === number;
+  if (number != null) return group.number === number || memberNumbers(group).includes(number);
   return textMatches(group.members.map(carHaystack).join(" "));
 }
 
@@ -3277,6 +3384,7 @@ function axisParts(subset, all) {
     { differs: (car) => bodyCode(car.body), title: (car) => `${car.body} · ${car.generation}` },
     { differs: (car) => gearCode(car.transmission), title: (car) => car.transmission },
     { differs: (car) => phaseCode(car.phase), title: (car) => car.phase },
+    { differs: (car) => car.drivetrain || "", title: (car) => car.drivetrain || "" },
   ];
   const parts = [];
   for (const axis of axes) {
@@ -3411,8 +3519,10 @@ function cellHtml(group, column, focus) {
       return group.fuel ? `<span class="pill ${fuelClass(group.fuel)}">${escapeHtml(group.fuel)}</span>` : "N/A";
     case "doors":
       return figureHtml(group, "doors", focus, (value) => String(value), false);
-    case "drivetrain":
-      return group.drivetrain ? escapeHtml(group.drivetrain) : "N/A";
+    case "drivetrain": {
+      const drives = uniqueCars(group.members, (car) => car.drivetrain).filter((car) => car.drivetrain);
+      return drives.length ? drives.map((car) => escapeHtml(car.drivetrain)).join('<span class="body-sep"> · </span>') : "N/A";
+    }
     case "transmission": {
       const full = groupById(group.id) || group;
       if (gearStatsDiffer(full)) return gearSelect(full);
@@ -3430,8 +3540,9 @@ function cellHtml(group, column, focus) {
   }
 }
 
-function memberLabel(car) {
-  return [car.body, gearCode(car.transmission), car.phase].filter(Boolean).join(" · ");
+function memberLabel(car, group) {
+  const drives = group ? new Set(group.members.map((member) => member.drivetrain)).size > 1 : false;
+  return [car.body, gearCode(car.transmission), drives ? car.drivetrain : "", car.phase].filter(Boolean).join(" · ");
 }
 
 function childCell(car, column, group) {
@@ -3443,7 +3554,7 @@ function childCell(car, column, group) {
     case "generation":
       return "";
     case "variant":
-      return `<span class="variant-line"><span class="child-label">${escapeHtml(memberLabel(car))}</span>${favButton(group, car.id)}</span>`;
+      return `<span class="variant-line"><span class="child-label">${escapeHtml(memberLabel(car, group))}</span>${favButton(group, car.id)}</span>`;
     case "body":
       return escapeHtml(car.body);
     case "years":
@@ -3481,19 +3592,116 @@ function childCell(car, column, group) {
   }
 }
 
-function rowHtml(group, focus, child, index) {
+function spanText(values, format) {
+  const list = values.filter((value) => value != null && value !== "");
+  if (!list.length) return "N/A";
+  const low = Math.min(...list);
+  const high = Math.max(...list);
+  if (low === high) return format(low);
+  const lowText = format(low);
+  const highText = format(high);
+  const unit = highText.match(/\s[^\s\d]+$/)?.[0] || "";
+  return `${unit && lowText.endsWith(unit) ? lowText.slice(0, -unit.length) : lowText}–${highText}`;
+}
+
+function genYears(members) {
+  const starts = members.map((car) => yearEdge(car.years, "start")).filter((value) => value != null);
+  const ends = members.map((car) => yearEdge(car.years, "end")).filter((value) => value != null);
+  if (!starts.length) return "N/A";
+  const start = Math.min(...starts);
+  const end = Math.max(...ends);
+  if (end === 9999) return `${start}–`;
+  return start === end ? String(start) : `${start}–${end}`;
+}
+
+function genList(members, pick, render = escapeHtml, max = 3) {
+  const items = uniqueCars(members, pick).filter((car) => pick(car));
+  if (!items.length) return "N/A";
+  const shown = items.length > max ? items.slice(0, max - 1) : items;
+  const rest = items.length - shown.length;
+  const more = rest ? `<span class="gen-more" title="${escapeHtml(items.slice(shown.length).map(pick).join(", "))}"> +${rest}</span>` : "";
+  return shown.map((car) => render(pick(car), car)).join('<span class="body-sep"> · </span>') + more;
+}
+
+function genCell(entry, column) {
+  const members = entry.members;
+  switch (column.key) {
+    case "compare":
+      return `<div class="compare-stack"><span class="compare-row"><button type="button" class="expand-btn gen-expand" data-action="toggle-gen" data-id="${escapeHtml(entry.id)}" aria-expanded="${entry.open}" aria-label="${entry.open ? "Hide variants" : "Show variants"}">${entry.open ? "▾" : "▸"} <span>${entry.open ? "Hide" : "Show"}</span></button></span></div>`;
+    case "brand": {
+      const logo = BRAND_LOGO[entry.brand];
+      const mark = logo ? `<img class="brand-logo ${logoClass(entry.brand)}" src="${logo}" alt="" />` : "";
+      return `<span class="brand-cell">${mark}${escapeHtml(entry.brand)}</span>`;
+    }
+    case "model":
+      return `<strong>${escapeHtml(entry.model)}</strong>`;
+    case "generation":
+      return genList(members, (car) => car.generation);
+    case "variant":
+      return `<span class="gen-count">${formatNumber(entry.groups.length)} variants</span>`;
+    case "body":
+      return genList(members, (car) => car.body, (body, car) => codeTag(bodyCode(body), `${body} · ${car.generation}`));
+    case "years":
+      return escapeHtml(genYears(members));
+    case "powerPs":
+      return spanText(members.map((car) => car.powerPs), formatPower);
+    case "torqueNm":
+      return spanText(members.map((car) => car.torqueNm), formatTorque);
+    case "fuel":
+      return `<span class="gen-fuels">${genList(members, (car) => car.fuel, (fuel) => `<span class="pill ${fuelClass(fuel)}">${escapeHtml(fuel)}</span>`, 2)}</span>`;
+    case "doors":
+      return genList(members, (car) => (car.doors == null ? "" : String(car.doors)));
+    case "drivetrain":
+      return genList(members, (car) => car.drivetrain);
+    case "transmission":
+      return genList(members, (car) => gearCode(car.transmission), (code, car) => codeTag(code, car.transmission));
+    case "zeroToHundred":
+      return spanText(members.map((car) => car.zeroToHundred), (value) => `${formatNumber(value, 1)} s`);
+    case "topSpeedKmh":
+      return spanText(members.map((car) => car.topSpeedKmh), formatSpeed);
+    case "layout": {
+      const layouts = uniqueCars(members, (car) => car.layout).filter((car) => car.layout);
+      if (!layouts.length) return "N/A";
+      return layouts.length > 3 ? `${layouts.length} layouts` : layouts.map((car) => escapeHtml(car.layout)).join('<span class="body-sep"> · </span>');
+    }
+    case "tankL":
+      return spanText(members.map((car) => car.tankL), formatVolume);
+    case "batteryKwh":
+      return spanText(members.map((car) => car.batteryKwh), (value) => `${formatNumber(value, Number.isInteger(value) ? 0 : 1)} kWh`);
+    case "rangeKm":
+      return spanText(members.map(rangeKmValue), formatDistance);
+    case "economy": {
+      const fuels = new Set(members.map((car) => economyKey(car.fuel)));
+      if (fuels.size !== 1) return "";
+      const key = [...fuels][0];
+      return spanText(members.map((car) => car[key]), (value) => formatEconomyValue(value, members[0].fuel));
+    }
+    default:
+      return "";
+  }
+}
+
+function genRowHtml(entry, index) {
+  const classes = ["is-gen", index % 2 ? "is-alt" : "", entry.open ? "is-open" : ""].filter(Boolean).join(" ");
+  const cells = COLUMNS.map((column) => `<td class="${column.key}${column.numeric ? " num" : ""}">${genCell(entry, column)}</td>`).join("");
+  return `<tr class="${classes}" data-id="${escapeHtml(entry.id)}" data-gen="1" data-index="${index}" tabindex="0" aria-expanded="${entry.open}">${cells}</tr>`;
+}
+
+function rowHtml(group, focus, child, index, nested = false) {
   const classes = [
     group.id === state.focusId ? "is-focus" : "",
     state.compareIds.includes(group.id) && group.id !== state.focusId ? "is-compare" : "",
     child ? "is-child" : "",
-    !child && index % 2 ? "is-alt" : "",
+    !child && !nested && index % 2 ? "is-alt" : "",
+    nested && !child ? "is-nested" : "",
   ]
     .filter(Boolean)
     .join(" ");
   const shown = child ? group : scopedGroup(group);
   const cells = COLUMNS.map((column) => `<td class="${column.key}${column.numeric ? " num" : ""}">${child ? childCell(child, column, group) : cellHtml(shown, column, focus)}</td>`).join("");
   const expanded = group.members.length > 1 && state.openRows[group.id] ? "true" : "false";
-  return `<tr class="${classes}" data-id="${escapeHtml(group.id)}" ${child ? "" : `data-index="${index}" tabindex="0" aria-selected="${group.id === state.selectedId}" aria-expanded="${group.members.length > 1 ? expanded : "false"}"`}>${cells}</tr>`;
+  const place = nested ? "" : `data-index="${index}" `;
+  return `<tr class="${classes}" data-id="${escapeHtml(group.id)}" ${child ? "" : `${place}tabindex="0" aria-selected="${group.id === state.selectedId}" aria-expanded="${group.members.length > 1 ? expanded : "false"}"`}>${cells}</tr>`;
 }
 
 let rowList = [];
@@ -3505,10 +3713,15 @@ let rowEstimate = 34;
 let paintedKey = "";
 let paintingRows = false;
 
-function estimateSpan(group) {
+function groupLines(group) {
   const shown = shownGroup(group);
-  const lines = shown.members.length > 1 && state.openRows[group.id] ? 1 + shown.members.length : 1;
-  return lines * rowEstimate;
+  return shown.members.length > 1 && state.openRows[group.id] ? 1 + shown.members.length : 1;
+}
+
+function estimateSpan(entry) {
+  if (!entry.isGen) return groupLines(entry) * rowEstimate;
+  if (!entry.open) return rowEstimate;
+  return (1 + entry.groups.reduce((sum, group) => sum + groupLines(group), 0)) * rowEstimate;
 }
 
 function rebuildRowPrefix() {
@@ -3534,12 +3747,22 @@ function padRow(height) {
 
 function rowsHtml(focus, start, end) {
   let html = "";
-  for (let index = start; index < end; index++) {
-    const group = shownGroup(rowList[index]);
-    html += rowHtml(group, focus, null, index);
+  const groupHtml = (raw, index, nested) => {
+    const group = shownGroup(raw);
+    let out = rowHtml(group, focus, null, index, nested);
     if (group.members.length > 1 && state.openRows[group.id]) {
-      for (const member of group.members) html += rowHtml(group, focus, member, index);
+      for (const member of group.members) out += rowHtml(group, focus, member, index, nested);
     }
+    return out;
+  };
+  for (let index = start; index < end; index++) {
+    const entry = rowList[index];
+    if (!entry.isGen) {
+      html += groupHtml(entry, index, false);
+      continue;
+    }
+    html += genRowHtml(entry, index);
+    if (entry.open) for (const group of entry.groups) html += groupHtml(group, index, true);
   }
   return html;
 }
@@ -3553,7 +3776,7 @@ function measurePaintedRows(scrollTop) {
     if (!node.dataset.index) continue;
     const index = Number(node.dataset.index);
     let height = node.offsetHeight;
-    while (nodes[i + 1] && nodes[i + 1].classList.contains("is-child")) {
+    while (nodes[i + 1] && !nodes[i + 1].dataset.index && !nodes[i + 1].classList.contains("row-pad")) {
       i += 1;
       height += nodes[i].offsetHeight;
     }
@@ -3586,7 +3809,7 @@ function paintWindow(scrollTop, depth = 0) {
   const overscan = 18;
   const start = Math.max(0, indexAt(bodyTop) - overscan);
   const end = Math.min(rowList.length, indexAt(bodyBottom) + overscan);
-  const open = Object.keys(state.openRows).filter((id) => state.openRows[id]).join(",");
+  const open = Object.keys(state.openRows).filter((id) => state.openRows[id]).join(",") + "/" + rowList.filter((entry) => entry.isGen && entry.open).map((entry) => entry.id).join(",");
   const key = `${start}:${end}:${state.focusId || ""}:${state.selectedId || ""}:${open}:${state.units.speed}:${state.units.power}`;
   if (key === paintedKey) return;
   paintingRows = true;
@@ -3606,8 +3829,12 @@ function paintWindow(scrollTop, depth = 0) {
 }
 
 function renderBody(cars, focus) {
-  rowList = cars;
-  rowIndex = new Map(cars.map((car, index) => [car.id, index]));
+  rowList = buildEntries(cars);
+  rowIndex = new Map();
+  rowList.forEach((entry, index) => {
+    if (entry.isGen) for (const group of entry.groups) rowIndex.set(group.id, index);
+    else rowIndex.set(entry.id, index);
+  });
   rowFocus = focus;
   rowHeights = [];
   paintedKey = "";
@@ -3626,11 +3853,17 @@ function hideButton() {
 }
 
 function renderStatus(cars) {
+  const byGen = state.groupBy === "generation" && !state.onlyCompared;
+  const gens = byGen ? new Set(cars.map(genKey)).size : 0;
+  const genText = byGen ? `${formatNumber(gens)} ${gens === 1 ? "generation" : "generations"}, ` : "";
   countEl.textContent = state.onlyCompared
     ? `Showing ${formatNumber(cars.length)} compared`
     : cars.length === GROUPS.length
-      ? `${formatNumber(cars.length)} cars`
-      : `Showing ${formatNumber(cars.length)} of ${formatNumber(GROUPS.length)}`;
+      ? `${genText}${formatNumber(cars.length)} variants`
+      : `Showing ${genText}${formatNumber(cars.length)} of ${formatNumber(GROUPS.length)} variants`;
+  for (const button of document.querySelectorAll(".group-switch [data-group]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.group === state.groupBy));
+  }
   const focus = focusCar();
   if (!focus) {
     compareEl.textContent = "";
@@ -4357,12 +4590,21 @@ rowsEl.addEventListener("click", (event) => {
       state.openRows[id] = !state.openRows[id];
       render();
     }
+    if (action.dataset.action === "toggle-gen") toggleGen(id);
     if (action.dataset.action === "toggle-fav") toggleFavourite(id, action.dataset.car || "");
     return;
   }
   const row = event.target.closest("tr");
-  if (row) selectCar(row.dataset.id);
+  if (!row) return;
+  if (row.dataset.gen) toggleGen(row.dataset.id);
+  else selectCar(row.dataset.id);
 });
+
+function toggleGen(id) {
+  const entry = rowList.find((item) => item.id === id);
+  state.openGens[id] = !(entry ? entry.open : state.openGens[id]);
+  render();
+}
 
 rowsEl.addEventListener("keydown", (event) => {
   if (event.target.closest("button")) return;
@@ -4370,7 +4612,8 @@ rowsEl.addEventListener("keydown", (event) => {
   if (!row) return;
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    selectCar(row.dataset.id);
+    if (row.dataset.gen) toggleGen(row.dataset.id);
+    else selectCar(row.dataset.id);
   }
 });
 
@@ -4569,6 +4812,15 @@ window.addEventListener("resize", () => {
   if (state.selectedId) positionSheet();
   if (!boardEl.hidden) positionBoard();
   if (state.brandsOpen) placeBrandBox();
+});
+
+document.querySelector(".group-switch")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-group]");
+  if (!button || button.dataset.group === state.groupBy) return;
+  state.groupBy = button.dataset.group;
+  localStorage.setItem("car-ledger-group", state.groupBy);
+  tableScroll.scrollTop = 0;
+  render();
 });
 
 document.querySelector("#favourites-toggle").addEventListener("click", () => {

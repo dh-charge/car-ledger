@@ -67,7 +67,13 @@
           </div>
         </div>
 
-        <p class="result-count" id="result-count" aria-live="polite"></p>
+        <div class="result-line">
+          <p class="result-count" id="result-count" aria-live="polite"></p>
+          <div class="group-switch" role="group" aria-label="Group the table">
+            <button type="button" data-group="generation" aria-pressed="true">By generation</button>
+            <button type="button" data-group="variant" aria-pressed="false">Every variant</button>
+          </div>
+        </div>
         <p class="compare-status" id="compare-status"></p>
       </section>
     </div>

@@ -1,0 +1,310 @@
+/*
+ * North American models, added December 2026 from the makers' own US press
+ * material: Stellantis North America product specification sheets
+ * (media.stellantisnorthamerica.com), Honda and Acura "Specifications &
+ * Features" releases (hondanews.com), and GM, Ford, Toyota and other makers'
+ * newsroom releases where those are named below.
+ *
+ * Power and torque are stored from the published hp and lb-ft (SAE net), the
+ * same way as js/us-range.js, so kW, PS and Nm are metric conversions.
+ * Economy is the EPA combined mpg the maker quotes for that model year, and
+ * CO₂ is worked out from it the way the EPA does (8,887 g per US gallon of
+ * petrol). US makers publish 0–60 mph, not 0–100 km/h, so sprint times stay
+ * blank. Sizes, weights and tanks come from the same sheet; where a model has
+ * several cabs, wheelbases or trims, the comment says which one is stored.
+ * The footer in index.html names the source for each model.
+ */
+(function () {
+  const fromHp = (hp, lbft) => ({
+    powerKw: Math.round(hp * 0.745699872),
+    powerPs: Math.round(hp * 1.0138696654),
+    ...(lbft == null ? {} : { torqueNm: Math.round(lbft * 1.3558179483) }),
+  });
+  const mm = (inches) => Math.round(inches * 25.4);
+  const kg = (lb) => Math.round(lb * 0.45359237);
+  const litres = (gallons) => Math.round(gallons * 3.785411784);
+  const cuFt = (cubicFeet) => Math.round(cubicFeet * 28.316846592);
+  const km = (miles) => Math.round(miles * 1.609344);
+  const kmh = (mph) => Math.round(mph * 1.609344);
+  // EPA combined mpg as L/100 km, plus tailpipe CO₂ in g/km.
+  const epa = (mpg, year) => ({
+    economyL100: Math.round((235.215 / mpg) * 10) / 10,
+    co2: Math.round(8887 / mpg / 1.609344),
+    economyBasis: `EPA combined, ${year} model year`,
+  });
+
+  function car(row) {
+    const next = { market: "USA", fuel: "Petrol", phase: row.generation, ...row };
+    if (next.fuel === "Electric" && next.co2 == null) next.co2 = 0;
+    CARS.push(next);
+  }
+
+  // ---------------------------------------------------------------- Stellantis
+  // 2025 Ram 1500 specifications. Sizes are the Crew Cab with the 5 ft 7 in box,
+  // 275/55R20 tyres; tank is the standard 26 gal. The sheet gives no curb weight.
+  const ram1500 = {
+    brand: "RAM", model: "1500", generation: "DT", years: "2025", body: "Pickup", doors: 4, seats: 6,
+    transmission: "8-speed automatic", lengthMm: 5903, widthMm: 2062, wheelbaseMm: 3672, tankL: 98,
+  };
+  car({ ...ram1500, variant: "3.6 Pentastar V6 eTorque", engine: "3.6 Pentastar V6 eTorque", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(305, 271), drivetrain: "RWD", heightMm: 1968, ...epa(22, 2025), id: "ram-1500-dt-2025-36-etorque-rwd" });
+  car({ ...ram1500, variant: "3.6 Pentastar V6 eTorque", engine: "3.6 Pentastar V6 eTorque", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(305, 271), drivetrain: "4WD", heightMm: 1972, ...epa(21, 2025), id: "ram-1500-dt-2025-36-etorque-4wd" });
+  car({ ...ram1500, variant: "3.0 Hurricane SST", engine: "3.0 Hurricane twin-turbo I6", layout: "Inline-6 twin-turbo", displacementCc: 2993, cylinders: 6, ...fromHp(420, 469), drivetrain: "RWD", heightMm: 1968, ...epa(21, 2025), id: "ram-1500-dt-2025-30-hurricane-rwd" });
+  car({ ...ram1500, variant: "3.0 Hurricane SST", engine: "3.0 Hurricane twin-turbo I6", layout: "Inline-6 twin-turbo", displacementCc: 2993, cylinders: 6, ...fromHp(420, 469), drivetrain: "4WD", heightMm: 1972, ...epa(19, 2025), id: "ram-1500-dt-2025-30-hurricane-4wd" });
+  car({ ...ram1500, variant: "3.0 Hurricane SST HO", engine: "3.0 Hurricane HO twin-turbo I6", layout: "Inline-6 twin-turbo", displacementCc: 2993, cylinders: 6, ...fromHp(540, 521), drivetrain: "4WD", heightMm: 1972, ...epa(17, 2025), id: "ram-1500-dt-2025-30-hurricane-ho-4wd" });
+
+  // 2025 Jeep Wrangler and Wrangler 4xe specifications. Four-door rows; weights
+  // are the Sport (Sport S for the 4xe, Rubicon 392 for the V8).
+  const wrangler = {
+    brand: "Jeep", model: "Wrangler", generation: "JL", years: "2025", body: "SUV", doors: 4, seats: 5,
+    drivetrain: "4WD", lengthMm: 4785, widthMm: 1877, heightMm: 1868, wheelbaseMm: 3008, tankL: litres(21.5),
+  };
+  car({ ...wrangler, variant: "3.6 Pentastar V6", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(285, 260), transmission: "6-speed manual", weightKg: 1944, ...epa(19, 2025), id: "jeep-wrangler-jl-2025-36-6mt" });
+  car({ ...wrangler, variant: "2.0 Turbo", engine: "2.0 turbo I4", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, ...fromHp(270, 295), transmission: "8-speed automatic", weightKg: 1949, ...epa(21, 2025), id: "jeep-wrangler-jl-2025-20t-8at" });
+  car({ ...wrangler, variant: "Rubicon 392", engine: "6.4 HEMI V8", layout: "V8", displacementCc: 6417, cylinders: 8, ...fromHp(470, 470), transmission: "8-speed automatic", weightKg: 2390, lengthMm: 4890, ...epa(14, 2025), id: "jeep-wrangler-jl-2025-392" });
+  car({ ...wrangler, variant: "4xe", engine: "2.0 turbo I4 plug-in hybrid", layout: "Inline-4 turbo + two electric motors", displacementCc: 1995, cylinders: 4, fuel: "Plug-in hybrid", ...fromHp(375, 470), transmission: "8-speed automatic", weightKg: 2290, tankL: litres(17.2), batteryKwh: 17.3, batteryBasis: "Gross battery capacity", id: "jeep-wrangler-jl-2025-4xe" });
+
+  // 2025 Jeep Gladiator specifications. Hardtop height; Sport weight.
+  car({ brand: "Jeep", model: "Gladiator", generation: "JT", years: "2025", variant: "3.6 Pentastar V6", body: "Pickup", doors: 4, seats: 5, engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(285, 260), drivetrain: "4WD", transmission: "8-speed automatic", weightKg: 2114, lengthMm: 5539, widthMm: 1875, heightMm: 1857, wheelbaseMm: 3487, tankL: litres(22), ...epa(19, 2025), id: "jeep-gladiator-jt-2025-36-8at" });
+
+  // 2025 Jeep Wagoneer / Grand Wagoneer specifications. Standard wheelbase,
+  // body width without mirrors, height at the antenna, 4x4 base-trim weights.
+  const wagoneer = {
+    brand: "Jeep", generation: "WS", years: "2025", body: "SUV", doors: 5, engine: "3.0 Hurricane twin-turbo I6", layout: "Inline-6 twin-turbo",
+    displacementCc: 2993, cylinders: 6, drivetrain: "4WD", transmission: "8-speed automatic", wheelbaseMm: 3124, tankL: 100,
+  };
+  car({ ...wagoneer, model: "Wagoneer", variant: "3.0 Hurricane", seats: 8, ...fromHp(420, 468), weightKg: kg(6190), lengthMm: 5453, widthMm: 2124, heightMm: 1964, ...epa(19, 2025), id: "jeep-wagoneer-ws-2025-30-4wd" });
+  car({ ...wagoneer, model: "Grand Wagoneer", variant: "3.0 Hurricane HO", ...fromHp(540, 521), weightKg: kg(6340), ...epa(17, 2025), id: "jeep-grand-wagoneer-ws-2025-30ho" });
+
+  // 2025 Dodge Durango specifications. Body width without mirrors.
+  const durango = {
+    brand: "Dodge", model: "Durango", generation: "WD", years: "2025", body: "SUV", doors: 5, seats: 7,
+    transmission: "8-speed automatic", lengthMm: 5101, widthMm: 1924, heightMm: 1831, wheelbaseMm: 3042, tankL: 93,
+  };
+  car({ ...durango, variant: "3.6 GT", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(295, 260), drivetrain: "RWD", weightKg: 2212, ...epa(21, 2025), id: "dodge-durango-wd-2025-36-rwd" });
+  car({ ...durango, variant: "3.6 GT", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(295, 260), drivetrain: "AWD", weightKg: 2261, heightMm: 1851, ...epa(21, 2025), id: "dodge-durango-wd-2025-36-awd" });
+  car({ ...durango, variant: "5.7 R/T", engine: "5.7 HEMI V8", layout: "V8", displacementCc: 5654, cylinders: 8, ...fromHp(360, 390), drivetrain: "AWD", weightKg: 2411, ...epa(17, 2025), id: "dodge-durango-wd-2025-57-rt" });
+  car({ ...durango, variant: "SRT Hellcat", seats: 6, engine: "6.2 HEMI Hellcat", layout: "V8 supercharged", displacementCc: 6166, cylinders: 8, ...fromHp(710, 645), drivetrain: "AWD", weightKg: 2529, lengthMm: 5104, widthMm: 1940, ...epa(13, 2025), id: "dodge-durango-wd-2025-hellcat" });
+
+  // 2025 Dodge Charger Daytona (electric) specifications. Base output (Power
+  // Shot adds 40 hp for 15 s), EPA range, total battery 100.5 kWh (93.9 usable).
+  const daytona = {
+    brand: "Dodge", model: "Charger", generation: "LB", years: "2024–", body: "Coupe", doors: 2, seats: 5, fuel: "Electric",
+    engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", transmission: "1-speed gearbox", topSpeedKmh: kmh(135),
+    lengthMm: 5248, widthMm: 2028, wheelbaseMm: 3074, bootL: 644, batteryKwh: 100.5, batteryBasis: "Total battery capacity", rangeBasis: "EPA",
+  };
+  car({ ...daytona, variant: "Daytona R/T", ...fromHp(456, 404), weightKg: kg(5698), heightMm: 1497, rangeKm: km(308), id: "dodge-charger-lb-daytona-rt" });
+  car({ ...daytona, variant: "Daytona Scat Pack", ...fromHp(630, 627), weightKg: kg(5767), heightMm: 1499, rangeKm: km(241), id: "dodge-charger-lb-daytona-scat-pack" });
+
+  // 2023 Dodge Challenger / Challenger SRT specifications (the last model year).
+  // Width without mirrors; narrow-body figures.
+  const challenger = {
+    brand: "Dodge", model: "Challenger", generation: "LC", years: "2023", body: "Coupe", doors: 2, seats: 5,
+    lengthMm: 5027, widthMm: 1923, heightMm: 1465, wheelbaseMm: 2946, tankL: 70, bootL: cuFt(16.2),
+  };
+  car({ ...challenger, variant: "3.6 SXT", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(303, 268), drivetrain: "RWD", transmission: "8-speed automatic", weightKg: 1742, ...epa(23, 2023), id: "dodge-challenger-lc-2023-36-rwd" });
+  car({ ...challenger, variant: "3.6 SXT AWD", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(303, 268), drivetrain: "AWD", transmission: "8-speed automatic", weightKg: 1837, heightMm: 1482, ...epa(21, 2023), id: "dodge-challenger-lc-2023-36-awd" });
+  car({ ...challenger, variant: "5.7 R/T", engine: "5.7 HEMI V8", layout: "V8", displacementCc: 5654, cylinders: 8, ...fromHp(372, 400), drivetrain: "RWD", transmission: "8-speed automatic", weightKg: 1877, ...epa(19, 2023), id: "dodge-challenger-lc-2023-57-rt-8at" });
+  car({ ...challenger, variant: "5.7 R/T", engine: "5.7 HEMI V8", layout: "V8", displacementCc: 5654, cylinders: 8, ...fromHp(375, 410), drivetrain: "RWD", transmission: "6-speed manual", weightKg: 1885, ...epa(18, 2023), id: "dodge-challenger-lc-2023-57-rt-6mt" });
+  car({ ...challenger, variant: "SRT Hellcat Redeye", engine: "6.2 HEMI Hellcat HO", layout: "V8 supercharged", displacementCc: 6166, cylinders: 8, ...fromHp(797, 707), drivetrain: "RWD", transmission: "8-speed automatic", weightKg: 2009, lengthMm: 5017, heightMm: 1454, ...epa(16, 2023), id: "dodge-challenger-lc-2023-redeye" });
+  car({ ...challenger, variant: "SRT Super Stock", engine: "6.2 HEMI Hellcat HO", layout: "V8 supercharged", displacementCc: 6166, cylinders: 8, ...fromHp(807, 707), drivetrain: "RWD", transmission: "8-speed automatic", weightKg: 2014, lengthMm: 5017, heightMm: 1454, ...epa(16, 2023), id: "dodge-challenger-lc-2023-super-stock" });
+
+  // 2017 Dodge Viper specifications and spec/performance comparison. The sheet
+  // gives only city and highway mpg, so economy stays blank.
+  car({ brand: "Dodge", model: "Viper", generation: "VX", years: "2013–2017", variant: "8.4 V10", body: "Coupe", doors: 2, seats: 2, engine: "8.4 V10", layout: "V10", displacementCc: 8390, cylinders: 10, ...fromHp(645, 600), drivetrain: "RWD", transmission: "6-speed manual", topSpeedKmh: kmh(206), weightKg: 1537, lengthMm: 4463, widthMm: 1941, heightMm: 1246, wheelbaseMm: 2510, tankL: 70, id: "dodge-viper-vx-84-v10" });
+
+  // ---------------------------------------------------------------------- Ford
+  // 2025 Ford technical specifications (fromtheroad.ford.com). Ford rates the
+  // Bronco on premium fuel; those are the figures stored. Ford gives no curb
+  // weight, tank or EPA figure on the Bronco sheet. Four-door rows; width is
+  // with the mirrors folded.
+  const bronco = {
+    brand: "Ford", model: "Bronco", generation: "U725", years: "2021–", body: "SUV", doors: 4, seats: 5, drivetrain: "4WD",
+    wheelbaseMm: mm(116.1),
+  };
+  car({ ...bronco, variant: "2.3 EcoBoost", engine: "2.3 EcoBoost I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(300, 325), transmission: "10-speed automatic", lengthMm: mm(189.4), widthMm: mm(75.9), heightMm: mm(73.0), id: "ford-bronco-u725-23-10at" });
+  car({ ...bronco, variant: "2.3 EcoBoost", engine: "2.3 EcoBoost I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(300, 325), transmission: "7-speed manual", lengthMm: mm(189.4), widthMm: mm(75.9), heightMm: mm(73.0), id: "ford-bronco-u725-23-7mt" });
+  car({ ...bronco, variant: "2.7 EcoBoost V6", engine: "2.7 EcoBoost V6", layout: "V6 twin-turbo", cylinders: 6, ...fromHp(330, 415), transmission: "10-speed automatic", lengthMm: mm(190.5), widthMm: mm(76.3), heightMm: mm(73.9), id: "ford-bronco-u725-27" });
+  car({ ...bronco, variant: "Raptor", engine: "3.0 EcoBoost V6", layout: "V6 twin-turbo", cylinders: 6, ...fromHp(418, 440), transmission: "10-speed automatic", lengthMm: mm(191.0), heightMm: mm(77.8), id: "ford-bronco-u725-raptor" });
+
+  // 2025 F-150 Lightning technical specifications (SuperCrew, preproduction
+  // dimensions, usable battery energy). Ford's sheet gives EPA range only
+  // for the standard pack without naming the extended-pack trims clearly.
+  const lightning = {
+    brand: "Ford", model: "F-150 Lightning", generation: "Gen 14", years: "2022–", body: "Pickup", doors: 4, seats: 5, fuel: "Electric",
+    engine: "Dual motor", layout: "Dual motor", drivetrain: "4WD", transmission: "1-speed gearbox",
+    lengthMm: mm(232.7), widthMm: mm(80.0), heightMm: mm(78.5), wheelbaseMm: mm(145.5), batteryBasis: "Usable battery energy",
+  };
+  car({ ...lightning, variant: "Standard Range", ...fromHp(452, 775), batteryKwh: 98, rangeKm: km(240), rangeBasis: "EPA", id: "ford-f150-lightning-sr" });
+  car({ ...lightning, variant: "Extended Range", ...fromHp(580, 775), batteryKwh: 131, id: "ford-f150-lightning-er" });
+
+  // 2025 Ford Expedition technical specs. Standard wheelbase; body width.
+  const expedition = {
+    brand: "Ford", model: "Expedition", generation: "Gen 5", years: "2025–", body: "SUV", doors: 5, engine: "3.5 EcoBoost V6", layout: "V6 twin-turbo",
+    cylinders: 6, transmission: "10-speed automatic", lengthMm: mm(209.9), widthMm: mm(80), heightMm: mm(78.1), wheelbaseMm: mm(122.5), tankL: litres(23.2),
+  };
+  car({ ...expedition, variant: "3.5 EcoBoost", ...fromHp(400, 480), drivetrain: "RWD", weightKg: kg(5404), id: "ford-expedition-gen5-35-rwd" });
+  car({ ...expedition, variant: "3.5 EcoBoost", ...fromHp(400, 480), drivetrain: "4WD", weightKg: kg(5668), id: "ford-expedition-gen5-35-4wd" });
+  car({ ...expedition, variant: "3.5 EcoBoost HO", ...fromHp(440, 510), drivetrain: "4WD", id: "ford-expedition-gen5-35-ho" });
+
+  // -------------------------------------------------------------------- Toyota
+  // Toyota US eBrochures (toyota.com): 2025 Tundra and Sequoia, 2024 4Runner,
+  // Tacoma, Grand Highlander and Sienna. The 2025 brochures for the last four
+  // were not published at the same address.
+  // Tundra: CrewMax with the 5.5 ft bed; SR5 weights for the i-FORCE, Limited for the i-FORCE MAX.
+  const tundra = {
+    brand: "Toyota", model: "Tundra", generation: "XK70", years: "2022–", body: "Pickup", doors: 4, seats: 5, engine: "3.4 twin-turbo V6",
+    layout: "V6 twin-turbo", displacementCc: 3445, cylinders: 6, transmission: "10-speed automatic",
+    lengthMm: mm(233.6), widthMm: mm(80.2), heightMm: mm(78.0), wheelbaseMm: mm(145.7),
+  };
+  car({ ...tundra, variant: "i-FORCE", ...fromHp(389, 479), drivetrain: "RWD", weightKg: kg(5160), tankL: litres(22.5), ...epa(20, 2025), id: "toyota-tundra-xk70-iforce-rwd" });
+  car({ ...tundra, variant: "i-FORCE", ...fromHp(389, 479), drivetrain: "4WD", weightKg: kg(5390), tankL: litres(22.5), ...epa(19, 2025), id: "toyota-tundra-xk70-iforce-4wd" });
+  car({ ...tundra, variant: "i-FORCE MAX", engine: "3.4 twin-turbo V6 hybrid", fuel: "Hybrid", ...fromHp(437, 583), drivetrain: "RWD", weightKg: kg(5710), tankL: litres(32.2), ...epa(22, 2025), id: "toyota-tundra-xk70-iforce-max-rwd" });
+  car({ ...tundra, variant: "i-FORCE MAX", engine: "3.4 twin-turbo V6 hybrid", fuel: "Hybrid", ...fromHp(437, 583), drivetrain: "4WD", weightKg: kg(6010), tankL: litres(32.2), ...epa(21, 2025), id: "toyota-tundra-xk70-iforce-max-4wd" });
+
+  // Sequoia: hybrid only. SR5 weights; the brochure gives no length or wheelbase.
+  const sequoia = {
+    brand: "Toyota", model: "Sequoia", generation: "XK80", years: "2023–", variant: "i-FORCE MAX", body: "SUV", doors: 5, seats: 8,
+    engine: "3.4 twin-turbo V6 hybrid", layout: "V6 twin-turbo", displacementCc: 3445, cylinders: 6, fuel: "Hybrid", ...fromHp(437, 583),
+    transmission: "10-speed automatic", widthMm: mm(79.8), tankL: litres(22.5),
+  };
+  car({ ...sequoia, drivetrain: "RWD", weightKg: kg(5620), heightMm: mm(74.5), ...epa(22, 2025), id: "toyota-sequoia-xk80-rwd" });
+  car({ ...sequoia, drivetrain: "4WD", weightKg: kg(6030), heightMm: mm(74.2), ...epa(20, 2025), id: "toyota-sequoia-xk80-4wd" });
+
+  // 4Runner, final year of the fifth generation. SR5 (RWD) and TRD Off-Road (4WD) weights.
+  const fourRunner = {
+    brand: "Toyota", model: "4Runner", generation: "N280", years: "2010–2024", variant: "4.0 V6", body: "SUV", doors: 5, seats: 5,
+    engine: "4.0 V6", layout: "V6", cylinders: 6, ...fromHp(270, 278), transmission: "5-speed automatic",
+    lengthMm: mm(190.2), widthMm: mm(75.8), heightMm: mm(71.5), wheelbaseMm: mm(109.8), tankL: litres(23), bootL: cuFt(47.2), ...epa(17, 2024),
+  };
+  car({ ...fourRunner, drivetrain: "RWD", weightKg: kg(4400), id: "toyota-4runner-n280-40-rwd" });
+  car({ ...fourRunner, drivetrain: "4WD", weightKg: kg(4750), lengthMm: mm(191.3), id: "toyota-4runner-n280-40-4wd" });
+
+  // Tacoma, fourth generation. Double Cab with the 5 ft bed. The brochure's
+  // weight and economy tables do not say clearly which trim each figure is.
+  const tacoma = {
+    brand: "Toyota", model: "Tacoma", generation: "2024–", years: "2024–", body: "Pickup", doors: 4, seats: 5, engine: "2.4 turbo I4",
+    layout: "Inline-4 turbo", cylinders: 4, lengthMm: mm(213), widthMm: mm(76.9), wheelbaseMm: mm(131.9),
+  };
+  car({ ...tacoma, variant: "i-FORCE 228 hp", ...fromHp(228, 243), drivetrain: "RWD", transmission: "8-speed automatic", ...epa(23, 2024), id: "toyota-tacoma-2024-iforce-228" });
+  car({ ...tacoma, variant: "i-FORCE", ...fromHp(278, 317), transmission: "8-speed automatic", id: "toyota-tacoma-2024-iforce-8at" });
+  car({ ...tacoma, variant: "i-FORCE", ...fromHp(270, 310), drivetrain: "4WD", transmission: "6-speed manual", id: "toyota-tacoma-2024-iforce-6mt" });
+  car({ ...tacoma, variant: "i-FORCE MAX", engine: "2.4 turbo I4 hybrid", fuel: "Hybrid", ...fromHp(326, 465), drivetrain: "4WD", transmission: "8-speed automatic", widthMm: mm(77.9), id: "toyota-tacoma-2024-iforce-max" });
+
+  // Grand Highlander. Weights are not tied to a powertrain in the brochure.
+  const grandHighlander = {
+    brand: "Toyota", model: "Grand Highlander", generation: "Gen 1", years: "2024–", body: "SUV", doors: 5, seats: 7,
+    lengthMm: mm(201.4), widthMm: mm(78.3), heightMm: mm(70.1), wheelbaseMm: mm(116.1),
+  };
+  car({ ...grandHighlander, variant: "2.4 Turbo", engine: "2.4 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(265, 310), drivetrain: "FWD", transmission: "8-speed automatic", tankL: litres(17.83), ...epa(24, 2024), id: "toyota-grand-highlander-24t-fwd" });
+  car({ ...grandHighlander, variant: "Hybrid MAX", engine: "2.4 turbo I4 hybrid", layout: "Inline-4 turbo", cylinders: 4, fuel: "Hybrid", ...fromHp(362, 400), drivetrain: "AWD", transmission: "6-speed automatic", tankL: litres(17.17), ...epa(27, 2024), id: "toyota-grand-highlander-hybrid-max" });
+
+  // Sienna, hybrid only. LE FWD weight; height without roof rails.
+  car({ brand: "Toyota", model: "Sienna", generation: "Gen 4", years: "2021–", variant: "2.5 Hybrid", body: "Minivan", doors: 4, seats: 8, engine: "2.5 hybrid I4", layout: "Inline-4", cylinders: 4, fuel: "Hybrid", powerKw: Math.round(245 * 0.745699872), powerPs: Math.round(245 * 1.0138696654), drivetrain: "FWD", transmission: "e-CVT", weightKg: kg(4610), lengthMm: mm(203.7), widthMm: mm(78.5), heightMm: mm(68.5), wheelbaseMm: mm(120.5), tankL: litres(18), bootL: cuFt(33.5), ...epa(36, 2024), id: "toyota-sienna-gen4-hybrid" });
+
+  // ------------------------------------------------------------------------ GM
+  // GM newsroom (news.gm.com) specification sections and media.gm.com fact
+  // sheets. GM quotes dry weight for the Corvettes, so no weight is stored.
+  const corvette = {
+    brand: "Chevrolet", model: "Corvette", generation: "C8", body: "Coupe", doors: 2, seats: 2, cylinders: 8, transmission: "8-speed DCT",
+    widthMm: 2025, heightMm: 1234, wheelbaseMm: 2723, tankL: 70,
+  };
+  // 2024 Corvette Z06 fact sheet.
+  car({ ...corvette, years: "2023–", variant: "Z06", engine: "5.5 LT6 V8", layout: "V8", ...fromHp(670, 460), drivetrain: "RWD", id: "chevrolet-corvette-c8-z06" });
+  // 2024 Corvette E-Ray release: 495 hp V8 plus a 160 hp front motor, 655 hp combined.
+  car({ ...corvette, years: "2024–", variant: "E-Ray", engine: "6.2 LT2 V8 hybrid", layout: "V8 + front electric motor", fuel: "Hybrid", powerKw: Math.round(655 * 0.745699872), powerPs: Math.round(655 * 1.0138696654), drivetrain: "AWD", lengthMm: 4699, heightMm: 1235, wheelbaseMm: 2722, bootL: 355, id: "chevrolet-corvette-c8-e-ray" });
+  // 2025 Corvette ZR1 release.
+  car({ ...corvette, years: "2025–", variant: "ZR1", engine: "5.5 LT7 twin-turbo V8", layout: "V8 twin-turbo", ...fromHp(1064, 828), drivetrain: "RWD", lengthMm: 4722, bootL: 258, id: "chevrolet-corvette-c8-zr1" });
+
+  // 2025 Tahoe & Suburban preliminary specifications: outputs, weights and tanks.
+  const t1 = { brand: "Chevrolet", generation: "T1XX", years: "2025–", body: "SUV", doors: 5, transmission: "10-speed automatic" };
+  const t1Engines = [
+    { key: "53", variant: "5.3 V8", engine: "5.3 V8", layout: "V8", cylinders: 8, ...fromHp(355, 383) },
+    { key: "62", variant: "6.2 V8", engine: "6.2 V8", layout: "V8", cylinders: 8, ...fromHp(420, 460) },
+    { key: "30d", variant: "3.0 Duramax", engine: "3.0 Duramax I6 turbo-diesel", layout: "Inline-6 turbo", cylinders: 6, fuel: "Diesel", ...fromHp(305, 495) },
+  ];
+  const t1Weights = {
+    Tahoe: { 53: [5509, 5705], 62: [5681, 5877], "30d": [5686, 5882] },
+    Suburban: { 53: [5680, 5873], 62: [5858, 6051], "30d": [5859, 6053] },
+  };
+  for (const model of ["Tahoe", "Suburban"]) {
+    for (const { key, ...engine } of t1Engines) {
+      ["RWD", "4WD"].forEach((drivetrain, i) => {
+        car({ ...t1, model, ...engine, drivetrain, weightKg: kg(t1Weights[model][key][i]), tankL: model === "Tahoe" ? 91 : 106, id: `chevrolet-${model.toLowerCase()}-t1xx-2025-${key}-${drivetrain.toLowerCase()}` });
+      });
+    }
+  }
+
+  // 2025 Silverado EV release: LT with the Extended Range pack, Wide Open Watts output.
+  car({ brand: "Chevrolet", model: "Silverado EV", generation: "Gen 1", years: "2024–", variant: "LT Extended Range", body: "Pickup", doors: 4, seats: 5, fuel: "Electric", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", transmission: "1-speed gearbox", ...fromHp(645, 765), rangeKm: km(408), rangeBasis: "EPA", id: "chevrolet-silverado-ev-lt-er" });
+
+  // 2025 Escalade and Escalade-V specifications: standard wheelbase; GM gives
+  // width only with the mirrors folded, so width is blank.
+  const escalade = {
+    brand: "Cadillac", model: "Escalade", generation: "Gen 5", years: "2021–", body: "SUV", doors: 5, cylinders: 8, transmission: "10-speed automatic",
+    lengthMm: 5383, heightMm: 1938, wheelbaseMm: 3071, tankL: 91, bootL: 722,
+  };
+  car({ ...escalade, variant: "6.2 V8", engine: "6.2 V8", layout: "V8", ...fromHp(420, 460), drivetrain: "RWD", weightKg: 2634, id: "cadillac-escalade-gen5-62-rwd" });
+  car({ ...escalade, variant: "6.2 V8", engine: "6.2 V8", layout: "V8", ...fromHp(420, 460), drivetrain: "4WD", weightKg: 2728, id: "cadillac-escalade-gen5-62-4wd" });
+  car({ ...escalade, variant: "Escalade-V", engine: "6.2 supercharged V8", layout: "V8 supercharged", ...fromHp(682, 653), drivetrain: "4WD", weightKg: 2885, lengthMm: 5410, id: "cadillac-escalade-gen5-v" });
+
+  // ------------------------------------------------------------- Rivian / Lucid
+  // Rivian R1T and R1S pages (rivian.com, 2027 model year figures). The
+  // Premium's range depends on the battery chosen, so only the tri- and
+  // quad-motor ranges are stored. Width is with the mirrors folded.
+  const r1 = { brand: "Rivian", generation: "Gen 2", years: "2025–", fuel: "Electric", drivetrain: "AWD", transmission: "1-speed gearbox", widthMm: mm(82.0), rangeBasis: "EPA" };
+  const r1Models = {
+    R1T: { model: "R1T", body: "Pickup", doors: 4, seats: 5, lengthMm: mm(217.1), heightMm: mm(78.2), wheelbaseMm: mm(135.8) },
+    R1S: { model: "R1S", body: "SUV", doors: 5, seats: 7, lengthMm: mm(200.8), heightMm: mm(77.3), wheelbaseMm: mm(121.1) },
+  };
+  for (const [name, body] of Object.entries(r1Models)) {
+    const slug = name.toLowerCase();
+    car({ ...r1, ...body, variant: "Dual-Motor", engine: "Dual motor", layout: "Dual motor", ...fromHp(533, 610), id: `rivian-${slug}-gen2-dual` });
+    car({ ...r1, ...body, variant: "Tri-Motor", engine: "Tri motor", layout: "Three motors", ...fromHp(850, 1103), rangeKm: km(371), id: `rivian-${slug}-gen2-tri` });
+    car({ ...r1, ...body, variant: "Quad-Motor", engine: "Quad motor", layout: "Four motors", ...fromHp(1025, 1198), rangeKm: km(374), id: `rivian-${slug}-gen2-quad` });
+  }
+
+  // Lucid Air page (lucidmotors.com, 2027 model year). EPA ranges on 19 in.
+  // wheels (standard wheel covers for Sapphire). Lucid publishes peak power only.
+  const air = {
+    brand: "Lucid", model: "Air", generation: "Gen 1", years: "2021–", body: "Sedan", doors: 4, seats: 5, fuel: "Electric", transmission: "1-speed gearbox",
+    lengthMm: mm(195.9), heightMm: mm(55.4), wheelbaseMm: mm(116.5), rangeBasis: "EPA",
+  };
+  const hpOnly = (hp) => ({ powerKw: Math.round(hp * 0.745699872), powerPs: Math.round(hp * 1.0138696654) });
+  car({ ...air, variant: "Pure", engine: "Electric motor", layout: "Single motor", ...hpOnly(430), rangeKm: km(420), id: "lucid-air-pure" });
+  car({ ...air, variant: "Touring", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", ...hpOnly(620), rangeKm: km(431), id: "lucid-air-touring" });
+  car({ ...air, variant: "Grand Touring", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", ...hpOnly(819), rangeKm: km(512), id: "lucid-air-grand-touring" });
+  car({ ...air, variant: "Sapphire", engine: "Three motors", layout: "Three motors", drivetrain: "AWD", ...hpOnly(1234), rangeKm: km(427), id: "lucid-air-sapphire" });
+
+  // ------------------------------------------------------------- Honda / Acura
+  // Honda and Acura 2025 "Specifications & Features" releases. Weights are the
+  // lightest trim with that drive.
+  const pilot = {
+    brand: "Honda", model: "Pilot", generation: "Gen 4", years: "2023–", body: "SUV", doors: 5, seats: 8, engine: "3.5 V6", layout: "V6",
+    displacementCc: 3471, cylinders: 6, ...fromHp(285, 262), transmission: "10-speed automatic",
+    lengthMm: mm(199.9), widthMm: mm(78.5), heightMm: mm(71.0), wheelbaseMm: mm(113.8), tankL: litres(18.5), bootL: cuFt(18.6),
+  };
+  car({ ...pilot, variant: "3.5 V6", drivetrain: "FWD", weightKg: kg(4313), ...epa(22, 2025), id: "honda-pilot-gen4-35-fwd" });
+  car({ ...pilot, variant: "3.5 V6", drivetrain: "AWD", weightKg: kg(4488), ...epa(21, 2025), id: "honda-pilot-gen4-35-awd" });
+
+  car({ brand: "Honda", model: "Odyssey", generation: "Gen 5", years: "2018–", variant: "3.5 V6", body: "Minivan", doors: 4, seats: 8, engine: "3.5 V6", layout: "V6", displacementCc: 3471, cylinders: 6, ...fromHp(280, 262), drivetrain: "FWD", transmission: "10-speed automatic", weightKg: kg(4526), lengthMm: mm(205.2), widthMm: mm(78.5), heightMm: mm(69.6), wheelbaseMm: mm(118.1), tankL: litres(19.5), bootL: cuFt(32.8), ...epa(22, 2025), id: "honda-odyssey-gen5-35" });
+
+  car({ brand: "Honda", model: "Ridgeline", generation: "Gen 2", years: "2017–", variant: "3.5 V6", body: "Pickup", doors: 4, seats: 5, engine: "3.5 V6", layout: "V6", displacementCc: 3471, cylinders: 6, ...fromHp(280, 262), drivetrain: "AWD", transmission: "9-speed automatic", weightKg: kg(4420), lengthMm: mm(210.2), widthMm: mm(78.6), heightMm: mm(70.8), wheelbaseMm: mm(125.2), tankL: litres(19.5), ...epa(21, 2025), id: "honda-ridgeline-gen2-35" });
+
+  car({ brand: "Honda", model: "Passport", generation: "Gen 2", years: "2019–2025", variant: "3.5 V6", body: "SUV", doors: 5, seats: 5, engine: "3.5 V6", layout: "V6", displacementCc: 3471, cylinders: 6, ...fromHp(280, 262), drivetrain: "AWD", transmission: "9-speed automatic", weightKg: kg(4236), lengthMm: mm(189.1), widthMm: mm(78.6), heightMm: mm(72.2), wheelbaseMm: mm(110.9), tankL: litres(19.5), bootL: cuFt(41.2), ...epa(21, 2025), id: "honda-passport-gen2-35" });
+
+  const mdx = {
+    brand: "Acura", model: "MDX", generation: "Gen 4", years: "2022–", body: "SUV", doors: 5, seats: 7, transmission: "10-speed automatic",
+    lengthMm: mm(198.4), widthMm: mm(78.7), heightMm: mm(67.9), wheelbaseMm: mm(113.8), tankL: litres(18.5), bootL: cuFt(16.3),
+  };
+  car({ ...mdx, variant: "3.5 V6", engine: "3.5 V6", layout: "V6", cylinders: 6, ...fromHp(290, 267), drivetrain: "FWD", weightKg: kg(4268), ...epa(22, 2025), id: "acura-mdx-gen4-35-fwd" });
+  car({ ...mdx, variant: "3.5 V6 SH-AWD", engine: "3.5 V6", layout: "V6", cylinders: 6, ...fromHp(290, 267), drivetrain: "AWD", weightKg: kg(4510), ...epa(21, 2025), id: "acura-mdx-gen4-35-awd" });
+  car({ ...mdx, variant: "Type S", engine: "3.0 turbo V6", layout: "V6 turbo", cylinders: 6, ...fromHp(355, 354), drivetrain: "AWD", weightKg: kg(4776), ...epa(19, 2025), id: "acura-mdx-gen4-type-s" });
+
+  const integra = {
+    brand: "Acura", model: "Integra", generation: "DE4", years: "2023–", body: "Liftback", doors: 5, seats: 5, drivetrain: "FWD",
+    lengthMm: mm(185.8), widthMm: mm(72.0), heightMm: mm(55.5), wheelbaseMm: mm(107.7), tankL: litres(12.4), bootL: cuFt(24.3),
+  };
+  car({ ...integra, variant: "1.5 Turbo", engine: "1.5 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(200, 192), transmission: "CVT", weightKg: kg(3084), ...epa(33, 2025), id: "acura-integra-de4-15t-cvt" });
+  car({ ...integra, variant: "1.5 Turbo", engine: "1.5 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(200, 192), transmission: "6-speed manual", weightKg: kg(3073), ...epa(30, 2025), id: "acura-integra-de4-15t-6mt" });
+  car({ ...integra, variant: "Type S", engine: "2.0 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(320, 310), transmission: "6-speed manual", weightKg: kg(3219), lengthMm: mm(186.0), widthMm: mm(74.8), heightMm: mm(55.4), ...epa(23, 2025), id: "acura-integra-de4-type-s" });
+})();

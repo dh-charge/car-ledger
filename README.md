@@ -46,7 +46,13 @@ Then open http://127.0.0.1:4173/. The review queue is at `/review`, and its key 
 
 Every variant shows an ID such as `#13169` on its details and in the side-by-side view. People quote it when they suggest an edit or ask for a missing version of a car, and typing it in the search box finds that car. Suggestions sent from the site carry the number in their label, so it shows on the review page.
 
-Each row has its own number in `js/car-ids.js`. A variant's ID is the lowest number among its rows, so adding a body style or gearbox to it later keeps the same ID. Numbers are never changed or reused, even when a row is deleted. Don't rename a row's `id`: the row would get a new number.
+Each row has its own number in `js/car-ids.js`. A variant's ID is the lowest number among its rows, so adding a body style or gearbox to it later keeps the same ID. A row's own number also finds its variant, so an ID still works after its row is merged into another variant. Numbers are never changed or reused, even when a row is deleted. Don't rename a row's `id`: the row would get a new number.
+
+### How the table groups cars
+
+Rows with the same brand, model, engine and figures form one variant. Body styles, gearboxes, facelift phases and drive versions (`320i` and `320i xDrive`, `quattro`, `4MATIC` and so on) fold into it, and the ▸ button lists them.
+
+By default the table then gathers variants under their generation, so the F30 3 Series is one row that opens into its variants. Codes that are one generation in different bodies (F30 saloon, F31 Touring, F34 Gran Turismo) count as one generation when they share a variant and their years overlap by two years or more. Successive generations stay apart. The switch next to the count, **Every variant**, shows the flat list instead, and the choice is remembered in the browser.
 
 ## Suggestions and photos
 

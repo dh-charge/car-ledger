@@ -3,7 +3,8 @@
  * data sheets: Toyota and Lexus UK media specification tables
  * (media.toyota.co.uk, media.lexus.co.uk), Škoda Storyboard technical data
  * (skoda-storyboard.com), the Kia UK specification pages (kia.com/uk) and the
- * Volkswagen newsroom press kits (volkswagen-newsroom.com).
+ * Volkswagen newsroom press kits (volkswagen-newsroom.com), and the Renault UK
+ * technical specification sheets (cdn.group.renault.com).
  *
  * UK sheets publish mph, 0–62 mph and UK mpg, so top speed, range and economy
  * are metric conversions, and 0–62 mph is stored as the 0–100 km/h time
@@ -256,5 +257,88 @@
     variant: "Pro 77 kWh", engine: "Rear motor", layout: "Single motor", drivetrain: "RWD", transmission: "1-speed gearbox",
     powerKw: 210, powerPs: 286, torqueNm: 545, zeroToHundred: 6.5, topSpeedKmh: 180, batteryKwh: 77, rangeKm: 621, rangeBasis: "WLTP",
     energyKwh100: 14.1, lengthMm: 4961, widthMm: 1862, heightMm: 1536, wheelbaseMm: 2971, bootL: 532, id: "vw-id7-pro-77",
+  });
+
+  // ------------------------------------------------------------------ Renault
+  // Renault UK technical specification sheets, October and November 2026
+  // (cdn.group.renault.com). Renault's hp is metric horsepower, so it is
+  // stored as PS. Hybrid power is the full system output. Economy and CO₂ are
+  // the better end of the WLTP range; electric range and consumption are the
+  // entry trim. Only the Austral and Clio sheets give size or weight as text.
+  const renaultHybrid = { brand: "Renault", fuel: "Hybrid", transmission: "6-speed automatic", drivetrain: "FWD", economyBasis: "WLTP combined" };
+  const renaultEv = { brand: "Renault", fuel: "Electric", transmission: "1-speed gearbox", drivetrain: "FWD", rangeBasis: "WLTP" };
+
+  // Austral E-Tech full hybrid 200 after the 2025 facelift. Boot is the VDA
+  // figure with the rear bench slid back; kerb weight is the minimum.
+  car({ ...renaultHybrid, model: "Austral", generation: "Mk1", phase: "LCI", years: "2025–", body: "SUV",
+    variant: "E-Tech Full Hybrid 200", engine: "1.2 TCe E-Tech hybrid", layout: "Inline-3 turbo + electric motors", displacementCc: 1199, cylinders: 3,
+    powerPs: 200, powerKw: 147, zeroToHundred: 8.4, topSpeedKmh: 180, economyL100: 4.7, tankL: 55, weightKg: 1520,
+    lengthMm: 4533, widthMm: 1830, heightMm: 1621, wheelbaseMm: 2667, bootL: 418, id: "renault-austral-lci-etech-200" });
+
+  // Rafale E-Tech full hybrid 200.
+  car({ ...renaultHybrid, model: "Rafale", generation: "Mk1", years: "2024–", body: "SUV",
+    variant: "E-Tech Full Hybrid 200", engine: "1.2 TCe E-Tech hybrid", layout: "Inline-3 turbo + electric motors", displacementCc: 1199, cylinders: 3,
+    powerPs: 200, powerKw: 147, zeroToHundred: 8.9, topSpeedKmh: 180, economyL100: 4.8, co2: 107, tankL: 55, id: "renault-rafale-etech-200" });
+
+  // Symbioz E-Tech full hybrid 160 and the 140 mild hybrid with a manual box.
+  const symbioz = { brand: "Renault", model: "Symbioz", generation: "Mk1", years: "2024–", body: "SUV", drivetrain: "FWD", cylinders: 4, topSpeedKmh: 180, tankL: 48, economyBasis: "WLTP combined" };
+  car({ ...symbioz, variant: "E-Tech Full Hybrid 160", engine: "1.8 E-Tech hybrid", layout: "Inline-4 + electric motors", displacementCc: 1789, fuel: "Hybrid", transmission: "6-speed automatic", powerKw: 116, powerPs: 160, zeroToHundred: 9.1, economyL100: 4.4, co2: 99, id: "renault-symbioz-etech-160" });
+  car({ ...symbioz, variant: "Mild Hybrid 140", engine: "1.3 TCe mild hybrid", layout: "Inline-4 turbo", displacementCc: 1333, fuel: "Petrol", transmission: "6-speed manual", powerKw: 103, powerPs: 140, torqueNm: 245, zeroToHundred: 10.6, economyL100: 5.9, co2: 134, id: "renault-symbioz-mhev-140" });
+
+  // Captur after the 2024 facelift. The sheet gives no sprint or top speed.
+  const captur = { brand: "Renault", model: "Captur", generation: "Mk2", phase: "LCI", years: "2024–", body: "SUV", drivetrain: "FWD", tankL: 48, economyBasis: "WLTP combined" };
+  car({ ...captur, variant: "TCe 115", engine: "1.2 TCe", layout: "Inline-3 turbo", displacementCc: 1199, cylinders: 3, fuel: "Petrol", transmission: "6-speed manual", powerKw: 84, powerPs: 115, economyL100: 5.7, co2: 130, id: "renault-captur-lci-tce-115" });
+  car({ ...captur, variant: "E-Tech Full Hybrid 160", engine: "1.8 E-Tech hybrid", layout: "Inline-4 + electric motors", displacementCc: 1789, cylinders: 4, fuel: "Hybrid", transmission: "6-speed automatic", powerKw: 116, powerPs: 160, economyL100: 4.4, co2: 99, id: "renault-captur-lci-etech-160" });
+
+  // Clio E-Tech full hybrid 145 (fifth generation, facelift). Kerb weight is
+  // the sheet's own kerb figure.
+  car({ ...renaultHybrid, model: "Clio", generation: "Clio V", phase: "LCI", years: "2023–", body: "Hatchback",
+    variant: "E-Tech Full Hybrid 145", engine: "H4M 1.6 E-Tech hybrid", layout: "Inline-4 + electric motors", displacementCc: 1598, cylinders: 4,
+    powerKw: 105, powerPs: 145, zeroToHundred: 9.3, topSpeedKmh: 180, economyL100: 4.3, co2: 98, tankL: 39, weightKg: 1323, id: "renault-clio-v-lci-etech-145" });
+
+  // Scenic E-Tech electric with the 89 kWh battery (EV89).
+  car({ ...renaultEv, model: "Scenic", generation: "Mk5", years: "2024–", body: "SUV", variant: "E-Tech 220 hp 89 kWh", engine: "Front motor", layout: "Single motor",
+    powerKw: 160, powerPs: 220, torqueNm: 300, zeroToHundred: 7.9, topSpeedKmh: 170, batteryKwh: 89, rangeKm: km(392), energyKwh100: 16.7, id: "renault-scenic-etech-89" });
+
+  // Megane E-Tech electric with the 67 kWh LFP battery.
+  car({ ...renaultEv, model: "Megane E-Tech", generation: "Mk1", years: "2026–", body: "Hatchback", variant: "220 hp 67 kWh", engine: "Front motor", layout: "Single motor",
+    powerKw: 160, powerPs: 220, torqueNm: 300, zeroToHundred: 7.6, topSpeedKmh: 160, batteryKwh: 67, rangeKm: km(306), energyKwh100: 16.0, id: "renault-megane-etech-67-lfp" });
+
+  // Twingo E-Tech electric, launched 2026.
+  car({ ...renaultEv, model: "Twingo", generation: "Mk4", years: "2026–", body: "Hatchback", seats: 4, variant: "E-Tech 80 hp", engine: "Front motor", layout: "Single motor",
+    powerKw: 60, powerPs: 80, torqueNm: 175, zeroToHundred: 12.1, topSpeedKmh: 130, batteryKwh: 27.5, rangeKm: km(163), energyKwh100: 12.2, id: "renault-twingo-etech-80" });
+
+  // ------------------------------------------------- Toyota and Lexus, more
+  // Toyota bZ4X Touring technical specifications, May 2026 (UK). The boot is
+  // loaded to the roof with the rear seats up; kerb weight is the lowest.
+  const bz4xTouring = {
+    brand: "Toyota", model: "bZ4X Touring", generation: "Mk1", years: "2026–", body: "Estate", fuel: "Electric", transmission: "1-speed gearbox",
+    batteryKwh: 74.7, rangeBasis: "WLTP", lengthMm: 4830, widthMm: 1860, heightMm: 1675, wheelbaseMm: 2850, bootL: 669,
+  };
+  car({ ...bz4xTouring, variant: "74.7 kWh FWD", engine: "Front motor", layout: "Single motor", drivetrain: "FWD", powerKw: 165, powerPs: 224, torqueNm: 269, zeroToHundred: 7.3, topSpeedKmh: kmh(99), rangeKm: km(366), energyKwh100: miPerKwh(4.44), weightKg: 1900, id: "toyota-bz4x-touring-fwd" });
+  car({ ...bz4xTouring, variant: "74.7 kWh AWD", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", powerKw: 280, powerPs: 380, zeroToHundred: 4.5, topSpeedKmh: kmh(112), rangeKm: km(297), energyKwh100: miPerKwh(3.74), weightKg: 2015, id: "toyota-bz4x-touring-awd" });
+
+  // Toyota Hilux technical specifications, May 2026 (UK): the ninth-generation
+  // double cab with the 48 V diesel and the battery-electric version. Economy
+  // and CO₂ are the better end of the WLTP range; kerb weight is the lowest.
+  const hilux = { brand: "Toyota", model: "Hilux", generation: "Mk9", years: "2026–", body: "Pickup", doors: 4, lengthMm: 5320, widthMm: 1855, heightMm: 1865, wheelbaseMm: 3085 };
+  car({ ...hilux, variant: "2.8 D-4D 48V", engine: "1GD-FTV 2.8 48 V", layout: "Inline-4 turbo diesel", displacementCc: 2755, cylinders: 4, fuel: "Diesel", drivetrain: "4WD", transmission: "6-speed automatic", powerKw: 150, powerPs: 204, torqueNm: 500, zeroToHundred: 11.9, topSpeedKmh: kmh(109), economyL100: mpgUk(29.1), co2: 254, economyBasis: "WLTP combined", tankL: 80, weightKg: 2175, id: "toyota-hilux-mk9-28-mhev" });
+  car({ ...hilux, variant: "Electric", engine: "Dual motor", layout: "Dual motor", fuel: "Electric", drivetrain: "AWD", transmission: "1-speed gearbox", powerKw: 144, powerPs: 196, zeroToHundred: 9.0, topSpeedKmh: kmh(87), batteryKwh: 54, rangeKm: km(159), rangeBasis: "WLTP", weightKg: 2420, id: "toyota-hilux-mk9-bev" });
+
+  // Lexus ES technical specifications, 2026 (UK): the electric ES 350e. Range
+  // and consumption are the Premium trim; the battery is the net figure.
+  car({
+    brand: "Lexus", model: "ES", generation: "Mk8", years: "2026–", body: "Sedan", doors: 4, fuel: "Electric", variant: "ES 350e",
+    engine: "Front motor", layout: "Single motor", drivetrain: "FWD", transmission: "1-speed gearbox", powerKw: 165, powerPs: 224, torqueNm: 269,
+    zeroToHundred: 8.0, topSpeedKmh: kmh(99), batteryKwh: 72, rangeKm: km(361), rangeBasis: "WLTP", energyKwh100: kwhPer100mi(25.6), weightKg: 2245,
+    lengthMm: 5145, widthMm: 1920, heightMm: 1560, wheelbaseMm: 2950, bootL: 512, id: "lexus-es-mk8-350e",
+  });
+
+  // Lexus LM technical specifications, August 2026 (UK): the four-seat LM 350h.
+  car({
+    brand: "Lexus", model: "LM", generation: "Mk2", years: "2023–", body: "Minivan", seats: 4, fuel: "Hybrid", variant: "LM 350h",
+    engine: "A25A-FXS 2.5 hybrid", layout: "Inline-4 + electric motors", displacementCc: 2487, cylinders: 4, drivetrain: "AWD", transmission: "e-CVT",
+    powerKw: 152, powerPs: 206, zeroToHundred: 8.7, topSpeedKmh: kmh(118), economyL100: mpgUk(39.8), co2: 160, economyBasis: "WLTP combined", tankL: 60, weightKg: 2345,
+    lengthMm: 5125, widthMm: 1890, heightMm: 1930, wheelbaseMm: 3000, bootL: 752, id: "lexus-lm-350h-4-seat",
   });
 })();

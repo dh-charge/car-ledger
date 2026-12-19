@@ -112,6 +112,89 @@
   // gives only city and highway mpg, so economy stays blank.
   car({ brand: "Dodge", model: "Viper", generation: "VX", years: "2013–2017", variant: "8.4 V10", body: "Coupe", doors: 2, seats: 2, engine: "8.4 V10", layout: "V10", displacementCc: 8390, cylinders: 10, ...fromHp(645, 600), drivetrain: "RWD", transmission: "6-speed manual", topSpeedKmh: kmh(206), weightKg: 1537, lengthMm: 4463, widthMm: 1941, heightMm: 1246, wheelbaseMm: 2510, tankL: 70, id: "dodge-viper-vx-84-v10" });
 
+  // 2027 Dodge Charger (SIXPACK engine) specifications: the petrol Charger on
+  // the same LB platform as the Daytona. Width without mirrors; cargo is
+  // seatbacks up. Curb weights as the sheet gives them for each body.
+  const sixpack = {
+    brand: "Dodge", model: "Charger", generation: "LB", years: "2027", seats: 5, transmission: "8-speed automatic",
+    displacementCc: 2993, cylinders: 6, layout: "Inline-6 twin-turbo", drivetrain: "AWD",
+    lengthMm: 5248, widthMm: 2030, heightMm: 1504, wheelbaseMm: 3074, tankL: litres(17.5),
+  };
+  const sixpackRt = { variant: "R/T SIXPACK", engine: "3.0 SIXPACK twin-turbo I6", ...fromHp(420, 468), topSpeedKmh: kmh(127), ...epa(20, 2027) };
+  const sixpackScat = { variant: "Scat Pack SIXPACK", engine: "3.0 SIXPACK HO twin-turbo I6", ...fromHp(550, 531), topSpeedKmh: kmh(177), ...epa(19, 2027) };
+  car({ ...sixpack, ...sixpackRt, body: "Coupe", doors: 2, weightKg: kg(4741), bootL: 628, id: "dodge-charger-lb-2027-sixpack-rt-2dr" });
+  car({ ...sixpack, ...sixpackRt, body: "Liftback", doors: 5, weightKg: kg(4791), bootL: 644, id: "dodge-charger-lb-2027-sixpack-rt-4dr" });
+  car({ ...sixpack, ...sixpackScat, body: "Coupe", doors: 2, weightKg: kg(4865), bootL: 628, id: "dodge-charger-lb-2027-sixpack-scat-2dr" });
+  car({ ...sixpack, ...sixpackScat, body: "Liftback", doors: 5, weightKg: kg(4915), bootL: 644, id: "dodge-charger-lb-2027-sixpack-scat-4dr" });
+
+  // 2025 Dodge Hornet specifications. Width is only given with mirrors, so it
+  // stays blank. The R/T plug-in hybrid's 29 mpg is its EPA figure on petrol
+  // alone; its range is the EPA all-electric estimate. Torque is left blank on
+  // the R/T because the sheet gives only the engine and motor added together.
+  const hornet = {
+    brand: "Dodge", model: "Hornet", generation: "Mk1", years: "2025", body: "SUV", doors: 5, seats: 5, drivetrain: "AWD",
+    lengthMm: 4528, wheelbaseMm: 2636,
+  };
+  car({ ...hornet, variant: "GT 2.0 Hurricane4", engine: "2.0 Hurricane4 turbo", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, transmission: "9-speed automatic", ...fromHp(268, 295), topSpeedKmh: kmh(140), heightMm: 1620, weightKg: kg(3715), tankL: 51, bootL: 765, ...epa(24, 2025), id: "dodge-hornet-2025-gt" });
+  car({ ...hornet, variant: "R/T 1.3 PHEV", fuel: "Plug-in hybrid", engine: "1.3 turbo + rear motor", layout: "Inline-4 turbo", displacementCc: 1332, cylinders: 4, transmission: "6-speed automatic", ...fromHp(288), topSpeedKmh: kmh(128), heightMm: 1601, weightKg: kg(4140), tankL: 42, bootL: 650, ...epa(29, 2025), economyBasis: "EPA combined on petrol alone, 2025 model year", batteryKwh: 15.5, rangeKm: km(32), rangeBasis: "EPA", id: "dodge-hornet-2025-rt-phev" });
+
+  // 2027 Jeep Compass specifications (the US Compass: 2.0 turbo, 4x4 only).
+  // Width with mirrors folded; height without roof rails.
+  car({ brand: "Jeep", model: "Compass", generation: "Mk3", years: "2027", body: "SUV", doors: 5, seats: 5, variant: "2.0 Turbo 4x4", engine: "2.0 turbo I4", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, transmission: "8-speed automatic", drivetrain: "4WD", ...fromHp(200, 221), lengthMm: 4404, widthMm: 1874, heightMm: 1641, wheelbaseMm: 2636, weightKg: kg(3620), tankL: 51, bootL: cuFt(27.2), ...epa(24, 2027), id: "jeep-compass-mk3-2027-us-20t" });
+
+  // 2027 Jeep Cherokee Trailhawk specifications: the new Cherokee, a hybrid
+  // only. The sheet gives width only at the mirrors, so it stays blank.
+  car({ brand: "Jeep", model: "Cherokee", generation: "2026–", years: "2027", body: "SUV", doors: 5, seats: 5, fuel: "Hybrid", variant: "1.6 Turbo Hybrid Trailhawk", engine: "1.6 turbo I4 hybrid", layout: "Inline-4 turbo", cylinders: 4, transmission: "e-CVT", drivetrain: "4WD", ...fromHp(177, 221), lengthMm: 4778, heightMm: 1739, wheelbaseMm: 2869, weightKg: kg(4545), tankL: 52, bootL: 835, ...epa(31, 2027), id: "jeep-cherokee-2026-trailhawk-hybrid" });
+
+  // 2027 Jeep Grand Cherokee specifications (WL). Width with mirrors folded;
+  // height on standard suspension. Weights are the Laredo for the V6; the sheet
+  // gives no EPA figure for the Hurricane four.
+  const grandCherokee = {
+    brand: "Jeep", model: "Grand Cherokee", generation: "WL", years: "2027", body: "SUV", doors: 5, seats: 5,
+    transmission: "8-speed automatic", lengthMm: 4914, widthMm: 1968, heightMm: 1799, wheelbaseMm: 2964, tankL: 87, bootL: cuFt(37.7),
+  };
+  car({ ...grandCherokee, variant: "3.6 Pentastar V6", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(293, 260), drivetrain: "RWD", weightKg: kg(4238), ...epa(22, 2027), id: "jeep-grand-cherokee-wl-2027-36-rwd" });
+  car({ ...grandCherokee, variant: "3.6 Pentastar V6", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(293, 260), drivetrain: "4WD", weightKg: kg(4365), ...epa(22, 2027), id: "jeep-grand-cherokee-wl-2027-36-4wd" });
+  car({ ...grandCherokee, variant: "2.0 Hurricane4", engine: "2.0 Hurricane turbo I4", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, ...fromHp(324, 332), drivetrain: "RWD", id: "jeep-grand-cherokee-wl-2027-20-hurricane-rwd" });
+  car({ ...grandCherokee, variant: "2.0 Hurricane4", engine: "2.0 Hurricane turbo I4", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, ...fromHp(324, 332), drivetrain: "4WD", id: "jeep-grand-cherokee-wl-2027-20-hurricane" });
+
+  // 2026 Jeep Grand Cherokee L preliminary specifications: the three-row,
+  // long-wheelbase WL. Width with mirrors folded; cargo behind the third row;
+  // weights are the Laredo. No EPA figure is given for the Hurricane four.
+  const grandCherokeeL = {
+    brand: "Jeep", model: "Grand Cherokee L", generation: "WL", years: "2026", body: "SUV", doors: 5, seats: 7,
+    transmission: "8-speed automatic", lengthMm: 5204, widthMm: 1968, heightMm: 1815, wheelbaseMm: 3091, tankL: 87, bootL: cuFt(17.2),
+  };
+  car({ ...grandCherokeeL, variant: "3.6 Pentastar V6", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(293, 260), drivetrain: "RWD", weightKg: kg(4524), ...epa(21, 2026), id: "jeep-grand-cherokee-l-wl-2026-36-rwd" });
+  car({ ...grandCherokeeL, variant: "3.6 Pentastar V6", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3604, cylinders: 6, ...fromHp(293, 260), drivetrain: "4WD", weightKg: kg(4658), ...epa(21, 2026), id: "jeep-grand-cherokee-l-wl-2026-36-4wd" });
+  car({ ...grandCherokeeL, variant: "2.0 Hurricane4", engine: "2.0 Hurricane turbo I4", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, ...fromHp(324, 332), drivetrain: "4WD", id: "jeep-grand-cherokee-l-wl-2026-20-hurricane" });
+
+  // 2025 Jeep Wagoneer S and 2026 Jeep Recon specifications: the electric
+  // STLA Large models, 100.5 kWh battery, two motors. Widths are given only at
+  // the mirrors, so they stay blank; heights are at the roof rails; cargo is
+  // behind the second row. Ranges are Jeep's estimates (the Recon's is the Moab,
+  // the only trim with a published weight).
+  const stlaLarge = { brand: "Jeep", body: "SUV", doors: 5, seats: 5, fuel: "Electric", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", transmission: "1-speed gearbox", batteryKwh: 100.5, rangeBasis: "Maker estimate" };
+  const wagoneerS = { ...stlaLarge, model: "Wagoneer S", generation: "Mk1", years: "2025", topSpeedKmh: kmh(124), lengthMm: 4886, heightMm: 1645, wheelbaseMm: 2870, weightKg: kg(5667), bootL: cuFt(30.6), rangeKm: km(294) };
+  car({ ...wagoneerS, variant: "Limited", ...fromHp(500, 524), id: "jeep-wagoneer-s-2025-limited" });
+  car({ ...wagoneerS, variant: "Launch Edition", ...fromHp(600, 617), id: "jeep-wagoneer-s-2025-launch" });
+  car({ ...stlaLarge, model: "Recon", generation: "Mk1", years: "2026", variant: "Moab", ...fromHp(670, 620), topSpeedKmh: kmh(112), lengthMm: 4911, heightMm: 1875, wheelbaseMm: 2868, weightKg: kg(6112), bootL: cuFt(30.3), rangeKm: km(222), id: "jeep-recon-2026-moab" });
+
+  // 2027 Chrysler Pacifica and 2026 Pacifica Plug-in Hybrid specifications.
+  // Width without mirrors; cargo behind the third row. The hybrid's 30 mpg is
+  // its EPA figure on petrol alone; the sheet gives no electric range.
+  const pacifica = {
+    brand: "Chrysler", model: "Pacifica", generation: "RU", body: "Minivan", doors: 5, seats: 7, engine: "3.6 Pentastar V6", layout: "V6",
+    displacementCc: 3605, cylinders: 6, lengthMm: 5189, widthMm: 2022, wheelbaseMm: 3089, bootL: cuFt(32.3),
+  };
+  car({ ...pacifica, years: "2027", variant: "3.6 Pentastar V6", transmission: "9-speed automatic", ...fromHp(287, 262), drivetrain: "FWD", heightMm: 1777, weightKg: kg(4521), tankL: 72, ...epa(22, 2027), id: "chrysler-pacifica-ru-2027-36-fwd" });
+  car({ ...pacifica, years: "2027", variant: "3.6 Pentastar V6", transmission: "9-speed automatic", ...fromHp(287, 262), drivetrain: "AWD", heightMm: 1796, weightKg: kg(4883), tankL: 72, ...epa(20, 2027), id: "chrysler-pacifica-ru-2027-36-awd" });
+  car({ ...pacifica, years: "2026", variant: "Plug-in Hybrid", fuel: "Plug-in hybrid", engine: "3.6 Pentastar V6 plug-in hybrid", transmission: "e-CVT", ...fromHp(260), drivetrain: "FWD", heightMm: 1777, weightKg: kg(5010), tankL: 62.5, batteryKwh: 16, ...epa(30, 2026), economyBasis: "EPA combined on petrol alone, 2026 model year", id: "chrysler-pacifica-ru-2026-phev" });
+
+  // 2026 Chrysler Voyager specifications (the lower-priced Pacifica).
+  // Width without mirrors; cargo behind the third row.
+  car({ brand: "Chrysler", model: "Voyager", generation: "RU", years: "2026", body: "Minivan", doors: 5, seats: 7, variant: "3.6 Pentastar V6", engine: "3.6 Pentastar V6", layout: "V6", displacementCc: 3605, cylinders: 6, transmission: "9-speed automatic", drivetrain: "FWD", ...fromHp(287, 262), lengthMm: 5176, widthMm: 2022, heightMm: 1777, wheelbaseMm: 3089, weightKg: kg(4330), tankL: 72, bootL: cuFt(32.3), ...epa(22, 2026), id: "chrysler-voyager-ru-2026-36" });
+
   // ---------------------------------------------------------------------- Ford
   // 2025 Ford technical specifications (fromtheroad.ford.com). Ford rates the
   // Bronco on premium fuel; those are the figures stored. Ford gives no curb

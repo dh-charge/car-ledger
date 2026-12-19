@@ -390,4 +390,59 @@
   car({ ...integra, variant: "1.5 Turbo", engine: "1.5 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(200, 192), transmission: "CVT", weightKg: kg(3084), ...epa(33, 2025), id: "acura-integra-de4-15t-cvt" });
   car({ ...integra, variant: "1.5 Turbo", engine: "1.5 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(200, 192), transmission: "6-speed manual", weightKg: kg(3073), ...epa(30, 2025), id: "acura-integra-de4-15t-6mt" });
   car({ ...integra, variant: "Type S", engine: "2.0 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(320, 310), transmission: "6-speed manual", weightKg: kg(3219), lengthMm: mm(186.0), widthMm: mm(74.8), heightMm: mm(55.4), ...epa(23, 2025), id: "acura-integra-de4-type-s" });
+
+  // Honda and Acura 2026–2027 "Specifications & Features" releases. Weights are
+  // the lightest trim with that drive; hybrids store the total system output,
+  // so their torque stays blank. Electric MPGe is turned into kWh/100 km at
+  // 33.705 kWh per gallon, as the EPA does.
+  const mpge = (value) => Math.round((3370.5 / value / 1.609344) * 10) / 10;
+  const crv = {
+    brand: "Honda", model: "CR-V", generation: "Gen 6", years: "2027", body: "SUV", doors: 5, seats: 5,
+    lengthMm: mm(184.8), widthMm: mm(73.5), wheelbaseMm: mm(106.3), tankL: litres(14),
+  };
+  const crvTurbo = { variant: "1.5 Turbo", engine: "1.5 turbo I4", layout: "Inline-4 turbo", displacementCc: 1498, cylinders: 4, ...fromHp(190, 179), transmission: "CVT", bootL: cuFt(39.3) };
+  const crvHybrid = { variant: "2.0 Hybrid", fuel: "Hybrid", engine: "2.0 Atkinson I4 two-motor hybrid", layout: "Inline-4", displacementCc: 1993, cylinders: 4, ...fromHp(204), transmission: "e-CVT", bootL: cuFt(36.3) };
+  car({ ...crv, ...crvTurbo, drivetrain: "FWD", heightMm: mm(66.2), weightKg: kg(3472), ...epa(30, 2027), id: "honda-cr-v-gen6-2027-15t-fwd" });
+  car({ ...crv, ...crvTurbo, drivetrain: "AWD", heightMm: mm(66.5), weightKg: kg(3591), ...epa(29, 2027), id: "honda-cr-v-gen6-2027-15t-awd" });
+  car({ ...crv, ...crvHybrid, drivetrain: "FWD", heightMm: mm(66.2), weightKg: kg(3752), ...epa(40, 2027), id: "honda-cr-v-gen6-2027-hybrid-fwd" });
+  car({ ...crv, ...crvHybrid, drivetrain: "AWD", heightMm: mm(66.5), weightKg: kg(3869), ...epa(37, 2027), id: "honda-cr-v-gen6-2027-hybrid-awd" });
+  car({ ...crv, ...crvHybrid, variant: "2.0 Hybrid TrailSport", drivetrain: "AWD", heightMm: mm(66.5), weightKg: kg(3900), ...epa(35, 2027), id: "honda-cr-v-gen6-2027-hybrid-trailsport" });
+
+  // The US HR-V (2023–), a different car from the European e:HEV.
+  const hrv = {
+    brand: "Honda", model: "HR-V", generation: "Gen 3 (US)", years: "2027", body: "SUV", doors: 5, seats: 5, variant: "2.0 i-VTEC",
+    engine: "2.0 I4", layout: "Inline-4", displacementCc: 1996, cylinders: 4, ...fromHp(158, 138), transmission: "CVT",
+    lengthMm: mm(179.8), widthMm: mm(72.4), heightMm: mm(63.4), wheelbaseMm: mm(104.5), tankL: litres(14), bootL: cuFt(24.4),
+  };
+  car({ ...hrv, drivetrain: "FWD", weightKg: kg(3159), ...epa(28, 2027), id: "honda-hr-v-us-2027-20-fwd" });
+  car({ ...hrv, drivetrain: "AWD", weightKg: kg(3276), ...epa(27, 2027), id: "honda-hr-v-us-2027-20-awd" });
+
+  const accord = {
+    brand: "Honda", model: "Accord", generation: "Gen 11", years: "2027", body: "Sedan", doors: 4, seats: 5, drivetrain: "FWD",
+    lengthMm: mm(195.7), widthMm: mm(73.3), heightMm: mm(57.1), wheelbaseMm: mm(111.4), bootL: cuFt(16.7),
+  };
+  car({ ...accord, variant: "1.5 Turbo", engine: "1.5 turbo I4", layout: "Inline-4 turbo", displacementCc: 1498, cylinders: 4, ...fromHp(192, 192), transmission: "CVT", weightKg: kg(3239), tankL: litres(14.8), ...epa(32, 2027), id: "honda-accord-gen11-2027-15t" });
+  const accordHybrid = { fuel: "Hybrid", engine: "2.0 Atkinson I4 two-motor hybrid", layout: "Inline-4", displacementCc: 1993, cylinders: 4, ...fromHp(204), transmission: "e-CVT", tankL: litres(12.8) };
+  car({ ...accord, ...accordHybrid, variant: "2.0 Hybrid", weightKg: kg(3468), ...epa(48, 2027), id: "honda-accord-gen11-2027-hybrid" });
+  car({ ...accord, ...accordHybrid, variant: "2.0 Hybrid Sport", weightKg: kg(3477), ...epa(44, 2027), id: "honda-accord-gen11-2027-hybrid-sport" });
+
+  // 2026 Honda Prologue: electric, built with GM. EPA ranges; 85 kWh battery.
+  const prologue = {
+    brand: "Honda", model: "Prologue", generation: "Gen 1", years: "2026", body: "SUV", doors: 5, seats: 5, fuel: "Electric",
+    transmission: "1-speed gearbox", batteryKwh: 85, rangeBasis: "EPA", lengthMm: mm(192.0), widthMm: mm(78.3), wheelbaseMm: mm(121.8),
+  };
+  car({ ...prologue, variant: "Single Motor", engine: "Single motor", layout: "Single motor", drivetrain: "FWD", ...fromHp(220, 243), heightMm: mm(64.7), weightKg: kg(4932), rangeKm: km(308), energyKwh100: mpge(104), id: "honda-prologue-2026-fwd" });
+  car({ ...prologue, variant: "Dual Motor", engine: "Dual motor", layout: "Dual motor", drivetrain: "AWD", ...fromHp(300, 355), heightMm: mm(65.2), weightKg: kg(5086), rangeKm: km(294), energyKwh100: mpge(99), id: "honda-prologue-2026-awd" });
+
+  // 2026 Acura RDX: SH-AWD on every trim.
+  car({ brand: "Acura", model: "RDX", generation: "Gen 3", years: "2026", variant: "2.0 Turbo SH-AWD", body: "SUV", doors: 5, seats: 5, engine: "2.0 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(272, 280), transmission: "10-speed automatic", drivetrain: "AWD", lengthMm: mm(187.4), widthMm: mm(74.8), heightMm: mm(65.7), wheelbaseMm: mm(108.3), weightKg: kg(4014), tankL: litres(17.1), bootL: cuFt(29.5), ...epa(23, 2026), id: "acura-rdx-gen3-2026-20t" });
+
+  // 2027 Acura ADX: compact crossover on the HR-V's platform.
+  const adx = {
+    brand: "Acura", model: "ADX", generation: "Gen 1", years: "2027", body: "SUV", doors: 5, seats: 5, variant: "1.5 Turbo",
+    engine: "1.5 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(190, 179), transmission: "CVT",
+    lengthMm: mm(185.8), widthMm: mm(72.5), heightMm: mm(63.8), wheelbaseMm: mm(104.5), tankL: litres(14), bootL: cuFt(24.4),
+  };
+  car({ ...adx, drivetrain: "FWD", weightKg: kg(3369), ...epa(28, 2027), id: "acura-adx-2027-15t-fwd" });
+  car({ ...adx, drivetrain: "AWD", weightKg: kg(3514), ...epa(27, 2027), id: "acura-adx-2027-15t-awd" });
 })();

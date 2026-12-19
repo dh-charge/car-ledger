@@ -2660,6 +2660,7 @@ function gearCode(transmission) {
   if (transmission === "e-CVT") return "e-CVT";
   if (transmission === "1-speed gearbox") return "1-spd";
   if (transmission === "2-speed gearbox") return "2-spd";
+  if (transmission === "2-speed automatic") return "2AT";
   if (transmission === "8-speed tiptronic") return "8AT";
   if (transmission === "7-speed manual") return "7MT";
   if (transmission === "7-speed DCT") return "7DCT";
@@ -3146,11 +3147,14 @@ function carHaystack(car) {
   const family = car.generation.startsWith("F3") ? "F30" : car.generation.startsWith("E9") ? "E90" : "";
   return [family, car.brand, car.model, car.generation, car.variant, car.phase, car.engine, car.fuel, car.drivetrain, car.transmission, car.body, bodyCode(car.body), car.market, car.years]
     .join(" ")
-    .toLowerCase();
+    .toLowerCase()
+    // DS writes its models N°4, N°7 and N°8: let "n8" and "no8" find them too.
+    .replace(/n°(\d)/g, "n$1 no$1")
+    .replaceAll("°", "");
 }
 
 function queryTokens() {
-  return state.query.toLowerCase().split(/\s+/).filter(Boolean);
+  return state.query.toLowerCase().replace(/n°(\d)/g, "n$1").replaceAll("°", "").split(/\s+/).filter(Boolean);
 }
 
 function textMatches(haystack) {

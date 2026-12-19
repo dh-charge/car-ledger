@@ -229,6 +229,15 @@
   car({ ...expedition, variant: "3.5 EcoBoost", ...fromHp(400, 480), drivetrain: "4WD", weightKg: kg(5668), id: "ford-expedition-gen5-35-4wd" });
   car({ ...expedition, variant: "3.5 EcoBoost HO", ...fromHp(440, 510), drivetrain: "4WD", id: "ford-expedition-gen5-35-ho" });
 
+  // 2025 Bronco Sport technical specifications. Ford rates both engines on
+  // premium fuel; base-trim weights and the sheet gives no EPA figure.
+  const broncoSport = {
+    brand: "Ford", model: "Bronco Sport", generation: "CX430", years: "2021–", body: "SUV", doors: 5, seats: 5, drivetrain: "4WD",
+    transmission: "8-speed automatic", widthMm: mm(74.3), wheelbaseMm: mm(105.1), tankL: litres(15.7),
+  };
+  car({ ...broncoSport, variant: "1.5 EcoBoost", engine: "1.5 EcoBoost I3", layout: "Inline-3 turbo", displacementCc: 1497, cylinders: 3, ...fromHp(180, 200), weightKg: kg(3458), lengthMm: mm(173.1), heightMm: mm(70.4), bootL: cuFt(32.5), id: "ford-bronco-sport-cx430-15" });
+  car({ ...broncoSport, variant: "2.0 EcoBoost", engine: "2.0 EcoBoost I4", layout: "Inline-4 turbo", displacementCc: 1995, cylinders: 4, ...fromHp(250, 280), weightKg: kg(3809), lengthMm: mm(173.4), heightMm: mm(71.5), bootL: cuFt(29.4), id: "ford-bronco-sport-cx430-20" });
+
   // -------------------------------------------------------------------- Toyota
   // Toyota US eBrochures (toyota.com): 2025 Tundra and Sequoia, 2024 4Runner,
   // Tacoma, Grand Highlander and Sienna. The 2025 brochures for the last four
@@ -283,6 +292,65 @@
 
   // Sienna, hybrid only. LE FWD weight; height without roof rails.
   car({ brand: "Toyota", model: "Sienna", generation: "Gen 4", years: "2021–", variant: "2.5 Hybrid", body: "Minivan", doors: 4, seats: 8, engine: "2.5 hybrid I4", layout: "Inline-4", cylinders: 4, fuel: "Hybrid", powerKw: Math.round(245 * 0.745699872), powerPs: Math.round(245 * 1.0138696654), drivetrain: "FWD", transmission: "e-CVT", weightKg: kg(4610), lengthMm: mm(203.7), widthMm: mm(78.5), heightMm: mm(68.5), wheelbaseMm: mm(120.5), tankL: litres(18), bootL: cuFt(33.5), ...epa(36, 2024), id: "toyota-sienna-gen4-hybrid" });
+
+  // Camry, ninth generation: hybrid only. 2025 eBrochure; LE and SE weights,
+  // trunk with the rear seats up. Toyota gives no combined torque.
+  const camry = {
+    brand: "Toyota", model: "Camry", generation: "XV80", years: "2025–", body: "Sedan", doors: 4, seats: 5, engine: "2.5 hybrid I4",
+    layout: "Inline-4", displacementCc: 2487, cylinders: 4, fuel: "Hybrid", transmission: "e-CVT",
+    lengthMm: mm(193.5), widthMm: mm(72.4), heightMm: mm(56.9), wheelbaseMm: mm(111.2), tankL: litres(13), bootL: cuFt(15.1),
+  };
+  car({ ...camry, variant: "LE Hybrid", ...fromHp(225), drivetrain: "FWD", weightKg: kg(3450), ...epa(51, 2025), id: "toyota-camry-xv80-le-fwd" });
+  car({ ...camry, variant: "LE Hybrid", ...fromHp(232), drivetrain: "AWD", weightKg: kg(3594), ...epa(50, 2025), id: "toyota-camry-xv80-le-awd" });
+  car({ ...camry, variant: "SE Hybrid", ...fromHp(225), drivetrain: "FWD", weightKg: kg(3494), ...epa(47, 2025), id: "toyota-camry-xv80-se-fwd" });
+  car({ ...camry, variant: "SE Hybrid", ...fromHp(232), drivetrain: "AWD", weightKg: kg(3627), ...epa(46, 2025), id: "toyota-camry-xv80-se-awd" });
+
+  // Corolla, 2025 eBrochure. LE and Hybrid LE (FWD) rows; trunk volume.
+  const corolla = {
+    brand: "Toyota", model: "Corolla", generation: "E210", years: "2025", body: "Sedan", doors: 4, seats: 5, drivetrain: "FWD",
+    lengthMm: mm(182.3), widthMm: mm(70.1), heightMm: mm(56.5), wheelbaseMm: mm(106.3), bootL: cuFt(13.1),
+  };
+  car({ ...corolla, variant: "2.0 LE", engine: "2.0 I4", layout: "Inline-4", cylinders: 4, ...fromHp(169), transmission: "CVT", weightKg: kg(2955), tankL: litres(13.2), ...epa(35, 2025), id: "toyota-corolla-e210-2025-20-le" });
+  car({ ...corolla, variant: "Hybrid LE", engine: "1.8 hybrid I4", layout: "Inline-4", cylinders: 4, fuel: "Hybrid", ...fromHp(138), transmission: "e-CVT", weightKg: kg(2850), tankL: litres(11.3), ...epa(50, 2025), id: "toyota-corolla-e210-2025-hybrid-le" });
+
+  // Prius, fifth generation, 2024 eBrochure. LE weights; cargo with seats up.
+  const prius = {
+    brand: "Toyota", model: "Prius", generation: "XW60", years: "2023–", variant: "2.0 Hybrid LE", body: "Liftback", doors: 5, seats: 5,
+    engine: "2.0 hybrid I4", layout: "Inline-4", cylinders: 4, fuel: "Hybrid", transmission: "e-CVT",
+    lengthMm: mm(181.1), widthMm: mm(70.2), heightMm: mm(55.9), wheelbaseMm: mm(108.3), bootL: cuFt(23.8),
+  };
+  car({ ...prius, ...fromHp(196), drivetrain: "FWD", weightKg: kg(3097), tankL: litres(11.3), ...epa(57, 2024), id: "toyota-prius-xw60-us-le-fwd" });
+  car({ ...prius, ...fromHp(194), drivetrain: "AWD", weightKg: kg(3230), tankL: litres(10.5), ...epa(54, 2024), id: "toyota-prius-xw60-us-le-awd" });
+
+  // Corolla Cross, 2024 eBrochure. LE FWD and Hybrid S weights. The brochure
+  // gives no wheelbase.
+  const corollaCross = {
+    brand: "Toyota", model: "Corolla Cross", generation: "XG10", years: "2022–", body: "SUV", doors: 5, seats: 5,
+    layout: "Inline-4", cylinders: 4, lengthMm: mm(175.6), widthMm: mm(71.9), heightMm: mm(64.8),
+  };
+  car({ ...corollaCross, variant: "2.0 LE", engine: "2.0 I4", ...fromHp(169, 151), drivetrain: "FWD", transmission: "CVT", weightKg: kg(3125), tankL: litres(12.4), bootL: cuFt(24), ...epa(32, 2024), id: "toyota-corolla-cross-xg10-20-fwd" });
+  car({ ...corollaCross, variant: "2.0 Hybrid", engine: "2.0 hybrid I4", fuel: "Hybrid", ...fromHp(196), drivetrain: "AWD", transmission: "e-CVT", weightKg: kg(3340), tankL: litres(10.6), bootL: cuFt(21.5), ...epa(42, 2024), id: "toyota-corolla-cross-xg10-hybrid" });
+
+  // RAV4, fifth generation, 2024 eBrochure. LE, Adventure, Hybrid LE and
+  // Prime SE rows; cargo behind the rear seats. The Prime's 94 MPGe is
+  // combined electricity and petrol, so no economy figure is stored for it.
+  const rav4 = {
+    brand: "Toyota", model: "RAV4", generation: "XA50", years: "2019–2025", body: "SUV", doors: 5, seats: 5, layout: "Inline-4", cylinders: 4,
+    lengthMm: mm(180.9), widthMm: mm(73.0), heightMm: mm(67.0), wheelbaseMm: mm(105.9), tankL: litres(14.5), bootL: cuFt(37.6),
+  };
+  car({ ...rav4, variant: "2.5 LE", engine: "2.5 Dynamic Force I4", displacementCc: 2487, ...fromHp(203, 184), drivetrain: "FWD", transmission: "8-speed automatic", weightKg: kg(3370), ...epa(30, 2024), id: "toyota-rav4-xa50-us-25-le" });
+  car({ ...rav4, variant: "2.5 Adventure", engine: "2.5 Dynamic Force I4", displacementCc: 2487, ...fromHp(203, 184), drivetrain: "AWD", transmission: "8-speed automatic", weightKg: kg(3615), lengthMm: mm(181.5), widthMm: mm(73.4), heightMm: mm(68.6), ...epa(28, 2024), id: "toyota-rav4-xa50-us-25-adventure" });
+  car({ ...rav4, variant: "Hybrid LE", engine: "2.5 hybrid I4", displacementCc: 2487, fuel: "Hybrid", ...fromHp(219), drivetrain: "AWD", transmission: "e-CVT", weightKg: kg(3690), ...epa(39, 2024), id: "toyota-rav4-xa50-us-hybrid-le" });
+  car({ ...rav4, variant: "Prime SE", engine: "2.5 plug-in hybrid I4", displacementCc: 2487, fuel: "Plug-in hybrid", ...fromHp(302), drivetrain: "AWD", transmission: "e-CVT", weightKg: kg(4235), bootL: cuFt(33.5), id: "toyota-rav4-xa50-us-prime-se" });
+
+  // Highlander, fourth generation, 2024 eBrochure. LE and Hybrid LE (FWD)
+  // weights; cargo behind the third row.
+  const highlander = {
+    brand: "Toyota", model: "Highlander", generation: "XU70", years: "2020–", body: "SUV", doors: 5, seats: 8, drivetrain: "FWD",
+    layout: "Inline-4", cylinders: 4, lengthMm: mm(194.9), widthMm: mm(76.0), heightMm: mm(68.1), wheelbaseMm: mm(112.2), bootL: cuFt(16.0),
+  };
+  car({ ...highlander, variant: "2.4 Turbo LE", engine: "2.4 turbo I4", layout: "Inline-4 turbo", ...fromHp(265, 310), transmission: "8-speed automatic", weightKg: kg(4155), tankL: litres(17.9), ...epa(25, 2024), id: "toyota-highlander-xu70-24t-le" });
+  car({ ...highlander, variant: "Hybrid LE", engine: "2.5 hybrid I4", displacementCc: 2487, fuel: "Hybrid", ...fromHp(243), transmission: "e-CVT", weightKg: kg(4330), tankL: litres(17.1), ...epa(36, 2024), id: "toyota-highlander-xu70-hybrid-le" });
 
   // ------------------------------------------------------------------------ GM
   // GM newsroom (news.gm.com) specification sections and media.gm.com fact
@@ -445,4 +513,23 @@
   };
   car({ ...adx, drivetrain: "FWD", weightKg: kg(3369), ...epa(28, 2027), id: "acura-adx-2027-15t-fwd" });
   car({ ...adx, drivetrain: "AWD", weightKg: kg(3514), ...epa(27, 2027), id: "acura-adx-2027-15t-awd" });
+
+  // 2027 Honda Passport, third generation: RTL and TrailSport, both AWD.
+  const passport = {
+    brand: "Honda", model: "Passport", generation: "Gen 3", years: "2027", body: "SUV", doors: 5, seats: 5, engine: "3.5 V6", layout: "V6",
+    displacementCc: 3471, cylinders: 6, ...fromHp(280, 258), drivetrain: "AWD", transmission: "10-speed automatic",
+    lengthMm: mm(191.5), widthMm: mm(79.4), tankL: litres(18.5), bootL: cuFt(44),
+  };
+  car({ ...passport, variant: "3.5 RTL", heightMm: mm(73.1), wheelbaseMm: mm(113.6), weightKg: kg(4478), ...epa(21, 2027), id: "honda-passport-gen3-2027-rtl" });
+  car({ ...passport, variant: "3.5 TrailSport", heightMm: mm(74.5), wheelbaseMm: mm(113.8), weightKg: kg(4676), ...epa(20, 2027), id: "honda-passport-gen3-2027-trailsport" });
+
+  // 2025 Acura TLX: Technology (FWD), A-Spec (SH-AWD) and Type S.
+  const tlx = {
+    brand: "Acura", model: "TLX", generation: "Gen 2", years: "2025", body: "Sedan", doors: 4, seats: 5, transmission: "10-speed automatic",
+    lengthMm: mm(194.6), widthMm: mm(75.2), heightMm: mm(56.4), wheelbaseMm: mm(113.0), tankL: litres(15.85), bootL: cuFt(13.5),
+  };
+  const tlx20 = { engine: "2.0 turbo I4", layout: "Inline-4 turbo", cylinders: 4, ...fromHp(272, 280) };
+  car({ ...tlx, ...tlx20, variant: "2.0T Technology", drivetrain: "FWD", weightKg: kg(3756), ...epa(25, 2025), id: "acura-tlx-gen2-2025-20t-fwd" });
+  car({ ...tlx, ...tlx20, variant: "2.0T A-Spec SH-AWD", drivetrain: "AWD", weightKg: kg(3990), ...epa(24, 2025), id: "acura-tlx-gen2-2025-20t-awd" });
+  car({ ...tlx, variant: "Type S", engine: "3.0 turbo V6", layout: "V6 turbo", cylinders: 6, ...fromHp(355, 354), drivetrain: "AWD", weightKg: kg(4221), ...epa(21, 2025), id: "acura-tlx-gen2-2025-type-s" });
 })();

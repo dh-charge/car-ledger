@@ -3478,7 +3478,7 @@ function cellHtml(group, column, focus) {
           ? `<button type="button" class="expand-btn" data-action="toggle-row" data-id="${escapeHtml(group.id)}" aria-expanded="${state.openRows[group.id] ? "true" : "false"}" aria-label="${state.openRows[group.id] ? "Hide variants" : "Show variants"}">${state.openRows[group.id] ? "▾" : "▸"}</button>`
           : "";
       return `<div class="compare-stack">
-          <span class="compare-row"><button type="button" class="compare-btn${isFocus ? " is-focus" : ""}" data-action="toggle-compare" data-id="${escapeHtml(group.id)}" aria-pressed="${compared}">${label}</button>${expand}</span>
+          <span class="compare-row"><button type="button" class="compare-btn${isFocus ? " is-focus" : ""}" data-action="toggle-compare" data-id="${escapeHtml(group.id)}" aria-pressed="${compared}">${label}</button>${rowThumbHtml(group)}${expand}</span>
           ${focusButton}
         </div>`;
     }
@@ -3635,7 +3635,7 @@ function genCell(entry, column) {
   const members = entry.members;
   switch (column.key) {
     case "compare":
-      return `<div class="compare-stack"><span class="compare-row"><button type="button" class="expand-btn gen-expand" data-action="toggle-gen" data-id="${escapeHtml(entry.id)}" aria-expanded="${entry.open}" aria-label="${entry.open ? "Hide variants" : "Show variants"}">${entry.open ? "▾" : "▸"} <span>${entry.open ? "Hide" : "Show"}</span></button></span></div>`;
+      return `<div class="compare-stack"><span class="compare-row"><button type="button" class="expand-btn gen-expand" data-action="toggle-gen" data-id="${escapeHtml(entry.id)}" aria-expanded="${entry.open}" aria-label="${entry.open ? "Hide variants" : "Show variants"}">${entry.open ? "▾" : "▸"} <span>${entry.open ? "Hide" : "Show"}</span></button>${rowThumbHtml(entry)}</span></div>`;
     case "brand": {
       const logo = BRAND_LOGO[entry.brand];
       const mark = logo ? `<img class="brand-logo ${logoClass(entry.brand)}" src="${logo}" alt="" />` : "";
@@ -4018,6 +4018,20 @@ function carPhotoFile(group) {
     keys.push(`${car.brand}|${car.model}|${car.generation}`);
   }
   return [...new Set(keys)].map((key) => CAR_PHOTOS[key]).find(Boolean) || "";
+}
+
+// Small photo after the Compare button. A cut-out (js/car-cutouts.js) is used
+// when one was made from the same Commons photo; the lightbox always shows the
+// original photo with its credit.
+function rowThumbHtml(group) {
+  const uploaded = group.members.map((car) => car.photoUrl).find(Boolean);
+  const file = uploaded ? "" : carPhotoFile(group);
+  if (!uploaded && !file) return "";
+  const commons = (width) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=${width}`;
+  const cutout = file && typeof CAR_CUTOUTS !== "undefined" ? CAR_CUTOUTS[file] : "";
+  const thumb = uploaded || cutout || commons(120);
+  const full = uploaded || commons(1600);
+  return `<button type="button" class="row-thumb${cutout ? " is-cutout" : ""}" data-action="open-photo" data-src="${escapeHtml(full)}" aria-label="Enlarge photo"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()" /></button>`;
 }
 
 function carPhotoHtml(group) {
@@ -4600,6 +4614,7 @@ rowsEl.addEventListener("click", (event) => {
     }
     if (action.dataset.action === "toggle-gen") toggleGen(id);
     if (action.dataset.action === "toggle-fav") toggleFavourite(id, action.dataset.car || "");
+    if (action.dataset.action === "open-photo") openPhoto(action.dataset.src);
     return;
   }
   const row = event.target.closest("tr");

@@ -2619,8 +2619,12 @@ const BRAND_LOGO = {
   Mercury: "img/mercury.svg?v=9",
   MG: "img/mg.svg?v=9",
   RAM: "img/ram.svg?v=9",
+  SEAT: "img/seat.svg?v=10",
+  Ferrari: "img/ferrari.svg?v=10",
+  Rivian: "img/rivian.svg?v=10",
+  Rimac: "img/rimac.svg?v=10",
 };
-const MONO_LOGO = new Set(["Audi", "Lexus", "MINI", "Mazda", "Nissan", "Renault", "Volvo", "Acura", "Dacia", "Jeep", "Rolls-Royce", "Aston Martin", "Maserati", "McLaren", "Koenigsegg", "Buick", "CUPRA", "Genesis", "Jaguar", "Lamborghini", "Lincoln", "Lucid", "RAM"]);
+const MONO_LOGO = new Set(["Audi", "Lexus", "MINI", "Mazda", "Nissan", "Renault", "Volvo", "Acura", "Dacia", "Jeep", "Rolls-Royce", "Aston Martin", "Maserati", "McLaren", "Koenigsegg", "Buick", "CUPRA", "Genesis", "Jaguar", "Lamborghini", "Lincoln", "Lucid", "RAM", "SEAT", "Ferrari", "Rivian", "Rimac"]);
 const PLATE_LOGO = new Set(["Peugeot"]);
 const SCORE_BEST = {
   powerPs: "high",

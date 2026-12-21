@@ -4023,7 +4023,11 @@ function carPhotoFile(group) {
 // Small photo after the Compare button. A cut-out (js/car-cutouts.js) is used
 // when one was made from the same Commons photo; the lightbox always shows the
 // original photo with its credit.
+// Hidden until every row with a photo has a clean cut-out: set to true to show.
+const SHOW_ROW_THUMBS = false;
+
 function rowThumbHtml(group) {
+  if (!SHOW_ROW_THUMBS) return "";
   const uploaded = group.members.map((car) => car.photoUrl).find(Boolean);
   const file = uploaded ? "" : carPhotoFile(group);
   if (!uploaded && !file) return "";
